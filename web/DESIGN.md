@@ -52,7 +52,7 @@ Use the CSS custom properties; never hard-code colours, spacing, radii or durati
 | Spacing | `--space-1…7` (4, 8, 12, 16, 24, 32, 48 px) | 4 px base |
 | Radii | `--radius-sm/md/lg/pill` (6, 10, 16, 999) | nested radii concentric |
 | Targets | `--target-min` 24 px, `--target` 44 px | E2E checks 44 px on phone |
-| Type | `--font-ui` (system-ui), `--font-display` (Schibsted Grotesk → system fallback until P1.1), `--font-mono`; `--text-xs/sm/md/lg/xl/2xl` (12, 14, 16, 20, 28, 36 px); `--leading` 1.45, `--leading-tight` 1.15 | h1 = display face, `--text-xl`, 650, −0.02 em; h2 = `--text-lg`, 600. Inputs never < 16 px (iOS zoom). Timecodes use tabular nums |
+| Type | `--font-ui` (system-ui), `--font-display` (Schibsted Grotesk: `public/fonts/SchibstedGrotesk-650-latin.woff2`, one 650 instance, Latin cut, ~20 KB, preloaded; wordmark + h1 only), `--font-mono`; `--text-xs/sm/md/lg/xl/2xl` (12, 14, 16, 20, 28, 36 px); `--leading` 1.45, `--leading-tight` 1.15 | h1 = display face, `--text-xl`, 650, −0.02 em; h2 = `--text-lg`, 600. Inputs never < 16 px (iOS zoom). Timecodes use tabular nums |
 | Surfaces | `--bg` < `--surface` (quiet fills) < `--surface-2` (hover/selected fill, tracks); `--surface-3` (sheets, dialogs, menus) | OKLCH, hue 265, chroma ≤ 0.015: neutrals tinted toward the ink-blue accent. Light: surface-3 is white + `--shadow-2`; dark: elevation by lightness (bg 0.195 → surface 0.23 → surface-3 0.25 → surface-2 0.27) |
 | Text | `--text`, `--text-muted` (secondary, ≥ 4.5:1 on every surface), `--text-subtle` (tertiary, non-essential only, ≥ 4.5:1 on bg/surface/surface-3) | hierarchy by lightness steps, not borders |
 | Borders | `--border-subtle` (hairlines inside a surface), `--border` (cards, dividers), `--border-strong` (form fields, ≥ 3:1 on every surface) | borders only where a boundary carries meaning |
@@ -128,6 +128,32 @@ Speaker colours: preset swatch group + "Custom" (`<input type=color>`). Scroll-f
 `overflow: clip`, not `hidden` (a hidden box is a scroll container focus can scroll). Undo toast:
 6 s, live region always in the DOM, hides early once anything else changes the undo stack.
 
+Identity and shell (P1): `Logo.svelte` = ink-blue tile (`--spk-1` in both themes) with an Italian
+bar over a dimmer English bar; same shape in `public/favicon.svg`, PNG icons and the manifest
+(`start_url` `/#/videos`). Header 52 px, sticky, `--bg` 80 % + backdrop blur (solid fallback),
+hairline only once scrolled; inner row aligns to `.page` padding; hidden on Sign in and first-run
+Name. Account menu items are ghost rows. Titles: "Label · Italian Subtitler" via `docTitle()` in
+the router. Auth: centred 22 rem column (rows 1fr:auto:2fr), Continue always enabled, checks on
+submit, error under the field with `alert-circle` + `--danger` border (`aria-invalid`), busy label
+only after 400 ms, autofocus on fine pointers only.
+
+Block editor (P2.5): one raised card (`--surface-3`, `--shadow-1`; inset hairline in dark), no
+stripe. IT/EN = one grouped field (labels inside each half, inset focus ring per half,
+`field-sizing: content` + JS fallback). Timing rows: label · time · tonal Set · ghost −/+ on one
+`--fill-1` track; side by side in a ≥ 36 rem container. Actions are ghost `.btn-sm`; More opens an
+upward popover (scale 0.96 + fade from bottom-right, rows 48 px on touch so they stay ≥ 44 px while
+scaling). Fine timing reveals with height + opacity (`--dur`). Waveform playhead uses `--text` (red
+stays reserved); selected span `--accent-soft`; handles = accent line + grip. Speaker picker:
+bottom sheet on phones / centred dialog from 768 px, 48 px option rows, selected = `--accent-soft`.
+
+Library, processing, export (P4): video cards = one elevation, stage-coloured thumbnail frame,
+status chip with icon, tabular meta; desktop grid + page-wide drop target; `Uploader` exposes
+`start(file)` and an `inline` prop. Empty state = phone frame with a sample caption. Processing =
+stepper (accent done, spinning current, `--border-strong` pending, danger failed). Export renders on
+the same stage the result plays on; the one celebration: badge pop 360 ms, check draw 300 ms, ring
+600 ms, once per render (sessionStorage), fade only under reduced motion. First-load views use CSS
+transitions, not `svelte/motion` (1–2 KB); `Tween` only in lazy chunks.
+
 Shared classes in `app.css`: `.tnum`, `.btn`, `.btn-primary`, `.btn-block`, `.field`, `.muted`,
 `.visually-hidden`, `.page`, `.page-narrow`, `.split`, `.sticky`.
 
@@ -148,16 +174,16 @@ Shared classes in `app.css`: `.tnum`, `.btn`, `.btn-primary`, `.btn-block`, `.fi
 ## 6. Audit snapshot (2026-12-21, from `npm run shots`)
 
 What makes the UI feel unfinished today (fixes are in the polish plan):
-- No identity: plain text header, blank favicon (`data:,`), no `theme-color`, no home-screen icon.
+- (Resolved P1) No identity: plain text header, blank favicon (`data:,`), no `theme-color`, no home-screen icon.
 - Every control is the same bordered grey box; hierarchy comes only from size. Block editor is a
   grid of boxes; error notice uses a side-stripe border (an "AI tell").
 - Phone editor: portrait video sits in a wide letterboxed frame (~40 % black bars); "Saved" and
   Undo/Redo take a whole row; transport buttons are heavy.
 - Desktop editor: Speakers/Export float under the list; "Keyboard shortcuts" is cut off at the
   bottom; header padding doesn't line up with the content edge.
-- Login/Name: form floats top-left with no context; Continue looks disabled until typing.
-- Empty state is a generic dashed box.
-- No motion: sheets and toasts appear instantly. (Reduced motion now reduces instead of zeroing: P0.4.)
+- (Resolved P1) Login/Name: form floats top-left with no context; Continue looks disabled until typing.
+- (Resolved P4) Empty state is a generic dashed box.
+- (Resolved P3) No motion: sheets and toasts appear instantly. (Reduced motion now reduces instead of zeroing: P0.4.)
 - Straight quotes in copy ("Couldn't"); no `text-wrap: balance`.
 
 ## 7. Decision log
@@ -167,3 +193,4 @@ What makes the UI feel unfinished today (fixes are in the polish plan):
 - 2026-12-21: correction-mark layout in the overlay/burn stays as is (fix above the struck word, may wrap to its own line); don't restyle it for the UI.
 - 2026-12-21: direction Quiet Studio; no Italian theming; system UI + Schibsted Grotesk display; one render-ready celebration.
 - 2026-12-21: P0.2 tokens rebuilt in OKLCH (slate neutrals at hue 265, accent = spk-1 ink blue, dark mode raised by lightness, `--stage` dark in both themes); sheets/dialogs/menus moved to `--surface-3`; type scale + display-face token; theme-color metas.
+- 2026-12-22: P3 shared Sheet; P1 identity (logomark, icons, manifest, display font loaded, header, auth); P2.5 block editor card; P4 library/processing/export + render-ready celebration; merge icon redrawn (two strands into one).

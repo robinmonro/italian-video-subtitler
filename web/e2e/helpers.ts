@@ -26,6 +26,9 @@ export function smallTargets(page: Page) {
       'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], label.btn';
     const out: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>(sel)) {
+      // checkVisibility(): also skips content of a closed <details> (Chromium keeps it laid out
+      // under content-visibility: hidden, frozen mid press-scale transition).
+      if (!el.checkVisibility()) continue;
       const r = el.getBoundingClientRect();
       if (r.width <= 1 || r.height <= 1 || getComputedStyle(el).visibility === 'hidden') continue;
       if (r.height < 44) out.push(`${el.outerHTML.slice(0, 80)} (${r.height}px)`);

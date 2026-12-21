@@ -1,4 +1,17 @@
 /* Design tokens + base layout. Mobile-first; breakpoints at 768px and 1200px. */
+
+/* Display face (P1.1): Schibsted Grotesk (SIL OFL 1.1, public/fonts/OFL-SchibstedGrotesk.txt), a
+   single static instance at wght 650, Latin subset (~20 KB), preloaded in index.html. Used through
+   --font-display for the wordmark and h1 only. The weight range lets 600–700 requests use it
+   without faux bold. */
+@font-face {
+  font-family: 'Schibsted Grotesk';
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: url('/fonts/SchibstedGrotesk-650-latin.woff2') format('woff2');
+}
+
 :root {
   color-scheme: light dark;
 

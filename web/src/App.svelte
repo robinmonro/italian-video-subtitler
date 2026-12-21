@@ -8,6 +8,10 @@
   import Processing from './views/Processing.svelte';
 
   const r = $derived(router.route);
+  // Sign-in and the first-run name screen carry their own logomark: no header there.
+  const bare = $derived(
+    session.status === 'anon' || r.name === 'login' || (r.name === 'name' && !session.name),
+  );
 
   // The editor is its own lazily loaded chunk (JS + CSS + caption font).
   let editorView: Promise<typeof import('./views/Editor.svelte')> | undefined;
@@ -18,7 +22,7 @@
   void session.load();
 </script>
 
-<Header />
+{#if !bare}<Header />{/if}
 
 {#if session.status === 'unknown'}
   <main class="page page-narrow" aria-busy="true"><p class="muted">Loading…</p></main>

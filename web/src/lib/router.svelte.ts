@@ -17,6 +17,23 @@ const table: [RegExp, (m: RegExpMatchArray) => Route][] = [
   [new RegExp(`^/v/${SEG}$`), (m) => ({ name: 'editor', id: m[1] })],
 ];
 
+const APP = 'Italian Subtitler';
+
+/** "Label · Italian Subtitler". Views that know more (e.g. the clip name) can set
+ *  `document.title = docTitle('Editing clip.mp4')` themselves; the router sets the generic one. */
+export function docTitle(label?: string): string {
+  return label ? `${label} · ${APP}` : APP;
+}
+
+const TITLES: Record<Route['name'], string> = {
+  login: 'Sign in',
+  name: 'Your name',
+  videos: 'My videos',
+  processing: 'Processing',
+  editor: 'Editor',
+  export: 'Export',
+};
+
 function parse(hash: string): Route | null {
   const path = hash.replace(/^#/, '') || '/';
   for (const [re, make] of table) {
@@ -49,6 +66,7 @@ class Router {
     if (redirect && redirect !== path) return this.go(redirect, true);
     this.route = r;
     this.path = path;
+    document.title = docTitle(TITLES[r.name]);
   }
 
   /** Install the auth guard (see session.svelte.ts) and re-check the current route. */
