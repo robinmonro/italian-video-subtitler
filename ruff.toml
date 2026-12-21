@@ -1,0 +1,10 @@
+# Ruff settings for CI and local runs (`ruff check .`).
+extend-exclude = [".venv*", "web"]
+
+[lint]
+# Word sets read better as one split string than as 200-item list literals.
+ignore = ["SIM905"]
+
+[lint.flake8-bugbear]
+# FastAPI dependency markers are meant to sit in parameter defaults.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Header", "fastapi.Cookie"]

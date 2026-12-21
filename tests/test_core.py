@@ -14,7 +14,7 @@ from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import subtitler_core as core  # noqa: E402
+import subtitler_core as core
 
 GOLDEN = Path(__file__).resolve().parent / "golden"
 W, H = 1080, 1920
@@ -155,9 +155,9 @@ def test_encode_cmd_vf_pre():
 
 # --------------------------------------------------------------------------- imports
 def test_import_needs_only_pillow():
-    code = ("import sys; sys.path.insert(0, %r); import subtitler_core; "
+    code = (f"import sys; sys.path.insert(0, {str(ROOT)!r}); import subtitler_core; "
             "bad = [m for m in ('faster_whisper', 'numpy', 'mlx_lm', 'mlx', 'PIL') "
-            "if m in sys.modules]; print(bad)" % str(ROOT))
+            "if m in sys.modules]; print(bad)")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
                          check=True).stdout.strip()
     assert out == "[]"

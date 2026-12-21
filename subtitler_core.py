@@ -239,7 +239,7 @@ def write_subs(lines, path: Path):
 
 
 _HEAD = re.compile(r"^\[(.+?)-->(.+?)\]\s*(.*)$")
-_SPEAKER = re.compile(r"^speaker\s*(\d+)$", re.I)
+_SPEAKER = re.compile(r"^speaker\s*(\d+)$", re.IGNORECASE)
 
 
 def parse_subs(text, name="subs.txt"):
@@ -485,7 +485,7 @@ def translate_local(chunks, model_name, batch=30, context=4):
     """Translate every chunk into the other language with a local LLM (mlx-lm, Apple Silicon).
     Returns {chunk id: translation}."""
     try:
-        from mlx_lm import load, generate
+        from mlx_lm import generate, load
         from mlx_lm.sample_utils import make_sampler
     except ImportError:
         raise SystemExit("Translating needs mlx-lm (pip install mlx-lm), "
@@ -907,8 +907,8 @@ def encode_cmd(video, concat_list, out, encoder="x264", preview=None, vf_pre=Non
     cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-stats", "-y",
            "-i", str(video), "-f", "concat", "-safe", "0", "-i", str(concat_list),
            "-filter_complex",
-           f"{pre}[1:v]format=rgba[s];{src}[s]overlay=0:0:eof_action=repeat:format=auto,"
-           "format=yuv420p[v]",
+           (f"{pre}[1:v]format=rgba[s];{src}[s]overlay=0:0:eof_action=repeat:format=auto,"
+           "format=yuv420p[v]"),
            "-map", "[v]", "-map", "0:a?", *venc, "-c:a", "aac", "-b:a", "192k",
            "-fps_mode", "vfr", "-map_metadata", "-1", "-movflags", "+faststart"]
     if preview:
@@ -919,6 +919,7 @@ def encode_cmd(video, concat_list, out, encoder="x264", preview=None, vf_pre=Non
 
 def burn(video: Path, lines, out: Path, rend: Renderer, duration, encoder="x264", preview=None):
     import tempfile
+
     from PIL import Image
     W, H = rend.W, rend.H
     spans = build_timeline(lines, duration)
