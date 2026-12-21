@@ -24,7 +24,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from app import db
+from app import costs, db
 from app.auth import ApiError, Session, require_name, settings_of
 
 router = APIRouter()
@@ -200,7 +200,7 @@ def create_upload(
         raise ApiError(415, "unsupported_type")
     if _disk_free(db.data_dir()) < MIN_FREE_BYTES + 3 * body.size:
         raise ApiError(507, "disk_full")
-    # budget check: wired in by costs step
+    costs.ensure_budget(settings, costs.estimate_upload_usd(settings, size_bytes=body.size))
 
     chunk_size = settings.upload_chunk_bytes
     n_chunks = (body.size + chunk_size - 1) // chunk_size

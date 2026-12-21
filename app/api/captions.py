@@ -18,7 +18,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
-from app import db
+from app import costs, db
 from app import translate as tr
 from app.auth import ApiError, Session, require_name, settings_of
 from app.captions import MAX_LINE, DocError, validate_doc
@@ -194,7 +194,8 @@ def retranslate(
     src = {b["id"]: _source_lang(b, body.direction) for b in blocks}
     work = [{**b, "lang": src[b["id"]]} for b in blocks]
     settings = settings_of(request)
-    # budget check: wired in by costs step
+    # ~4 s of speech per block is a generous estimate for a short retranslation
+    costs.ensure_budget(settings, costs.estimate_translation_usd(settings, 4.0 * len(work)))
     try:
         out, usage = tr.retranslate(work, body.block_ids, settings.claude_model)
     except Exception:

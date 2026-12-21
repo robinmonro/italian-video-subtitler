@@ -270,3 +270,13 @@ def test_delete_removes_rows_and_dir(client):
     assert conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] == 0
     assert client.get(f"/api/projects/{pid}").status_code == 404
     assert client.delete(f"/api/projects/{pid}", headers=XREQ).status_code == 404
+
+
+def test_upload_refused_at_budget_cap(client, monkeypatch):
+    from app import costs
+
+    monkeypatch.setattr(costs, "hosting_usd", lambda settings, now=None: 10_000.0)
+    r = client.post("/api/uploads", json={"size": 100, "type": "video/mp4"}, headers=XREQ)
+    assert r.status_code == 402
+    assert r.json() == {"error": "budget_reached"}
+    assert db.connect().execute("SELECT COUNT(*) FROM projects").fetchone()[0] == 0

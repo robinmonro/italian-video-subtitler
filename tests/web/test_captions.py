@@ -330,3 +330,14 @@ def test_csrf_and_auth(client, tmp_path):
     assert client.put(url(pid), content=json.dumps(DOC)).status_code == 403
     with TestClient(make_app(tmp_path / "other"), base_url="https://testserver") as anon:
         assert anon.get(url(pid)).status_code == 401
+
+
+def test_retranslate_refused_at_budget_cap(client, monkeypatch):
+    from app import costs
+
+    pid = add_project()
+    monkeypatch.setattr(costs, "hosting_usd", lambda settings, now=None: 10_000.0)
+    monkeypatch.setattr(tr, "retranslate", lambda *a, **k: pytest.fail("must not call Claude"))
+    r = client.post(url(pid, "retranslate"), json={"block_ids": ["b1"]}, headers=XREQ)
+    assert r.status_code == 402
+    assert r.json() == {"error": "budget_reached"}
