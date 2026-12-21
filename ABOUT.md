@@ -64,7 +64,7 @@ No speaker + empty IT = plain white note for viewers. Full spec: `SUBS_HEADER` i
 | `Dockerfile`, `docker-entrypoint.sh`, `railway.json`, `requirements-web.txt`, `requirements-dev.txt` | Railway image (builds `web/`, runs uvicorn as uid 1000 on the `/data` volume) |
 | `.github/` | CI (ruff, pytest, svelte-check, vitest, build, Docker + healthz), CodeQL, Dependabot |
 | `docs/archive/` | Superseded: `HANDOFF.md` (original brief), `RESEARCH_BRIEF.xml` + `RESEARCH_FINDINGS.md` (Dec 2026 benchmarks/ideas, mostly unbuilt) |
-| `docs/` | Plans and design docs (e.g. the website plan) |
+| `docs/` | `WEBSITE_PLAN.md` (the build plan), `DEPLOY.md` (Railway + provider checklist, smoke test) |
 | `work/`, `inputs/`, `output/` | Per-video working files, source videos, rendered videos (git-ignored) |
 | `.wolf/`, `.claude/rules`, `.claude/skills`, `.claude/commands`, `.codex/`, `AGENTS.md`, `CLAUDE.md` | OpenWolf context tooling (not app code) |
 
