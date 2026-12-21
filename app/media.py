@@ -39,7 +39,9 @@ DURATION_SLACK_S = 0.5
 PROXY_SHORT_SIDE = 720
 PEAKS_SAMPLE_RATE = 8000
 
-MEMORY_LIMIT_BYTES = 1536 * 1024 * 1024
+# RLIMIT_AS caps *virtual* address space (thread stacks, arenas, mmaps), which runs far
+# above real use: 1.5 GB broke 1080x1920 blur renders on Linux. 4 GB still stops runaways.
+MEMORY_LIMIT_BYTES = 4096 * 1024 * 1024
 ENCODE_THREADS = 4  # bounds CPU time and address space on many-core hosts
 PROBE_TIMEOUT_S = 30.0
 AUDIO_TIMEOUT_S = 120.0

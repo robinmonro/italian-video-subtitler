@@ -813,7 +813,10 @@ class Runner:
                 )
             return
         if isinstance(error, (TransientError, PermanentError, media.MediaError)):
-            log.warning("job %s %s: failed (%s)", ctx.job_id, ctx.kind, type(error).__name__)
+            log.warning(
+                "job %s %s: failed (%s) %s",
+                ctx.job_id, ctx.kind, type(error).__name__, getattr(error, "detail", ""),
+            )
         else:
             log.error("job %s %s: failed", ctx.job_id, ctx.kind, exc_info=error)
         with db.tx() as conn:
