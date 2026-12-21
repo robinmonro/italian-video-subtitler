@@ -1,4 +1,4 @@
-// Generates synthetic test videos (ffmpeg testsrc + sine, no real media) into the
+// Generates synthetic test videos (ffmpeg testsrc + silent audio, no real media) into the
 // git-ignored e2e/.media/ directory. Plain .mjs so it needs no @types/node.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
@@ -18,8 +18,10 @@ export default function globalSetup() {
     execFileSync('ffmpeg', [
       '-v', 'error', '-y',
       '-f', 'lavfi', '-i', `testsrc=size=64x64:rate=2:duration=${d}`,
-      '-f', 'lavfi', '-i', `sine=frequency=440:duration=${d}:sample_rate=8000`,
-      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '16k',
+      '-f', 'lavfi', '-i', `anullsrc=r=8000:cl=mono:d=${d}`, // silent: tests must not be audible
+      // CBR video keeps the size predictable (~4 KB/s) now that the audio is silent.
+      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-b:v', '32k', '-minrate', '32k', '-maxrate', '32k',
+      '-bufsize', '64k', '-x264-params', 'nal-hrd=cbr', '-c:a', 'aac', '-b:a', '16k',
       '-shortest', '-movflags', '+faststart', out,
     ]);
   }

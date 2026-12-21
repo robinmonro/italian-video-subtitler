@@ -7,6 +7,7 @@
   import { hold } from '../lib/hold';
   import { validateIt } from '../lib/markup';
   import { fmtTime } from '../lib/overlay';
+  import { shortcutFor } from '../lib/shortcuts';
   import { initials } from '../lib/speakers';
   import SpeakerPicker from './SpeakerPicker.svelte';
   import Waveform from './Waveform.svelte';
@@ -102,19 +103,18 @@
   const edit = (field: Field) => (e: Event & { currentTarget: HTMLTextAreaElement }) =>
     editor.setText(id, field, e.currentTarget.value);
 
-  function textKeys(field: Field) {
-    return (e: KeyboardEvent & { currentTarget: HTMLTextAreaElement }) => {
-      if (!(e.ctrlKey || e.metaKey) || !e.shiftKey) return;
-      const k = e.key.toLowerCase();
-      if (k === 's') {
-        e.preventDefault();
-        noteCaret(field, e.currentTarget);
-        split();
-      } else if (k === 'm') {
-        e.preventDefault();
-        merge();
-      }
-    };
+  /** Shortcuts on the open block (lib/shortcuts.ts); Ctrl/⌘+Shift+S splits at the caret. */
+  function onShortcut(e: KeyboardEvent) {
+    const a = shortcutFor(e);
+    if (a === 'split') {
+      beforeSplit();
+      split();
+    } else if (a === 'merge') {
+      if (!isLast) merge();
+    } else if (a === 'setStart') setStart();
+    else if (a === 'setEnd') setEnd();
+    else return;
+    e.preventDefault();
   }
 
   // ------------------------------------------------------------ timing
@@ -201,6 +201,7 @@
 </script>
 
 <svelte:document onfocusin={onDocFocus} />
+<svelte:window onkeydown={onShortcut} />
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div class="be" role="group" aria-label="Edit caption at {fmtTime(block.start)}" {onkeydown} data-testid="block-editor">
@@ -245,7 +246,6 @@
       aria-describedby={itError ? `it-err-${id}` : undefined}
       oninput={edit('it')}
       onblur={(e) => noteCaret('it', e.currentTarget)}
-      onkeydown={textKeys('it')}
       {@attach grow}
     ></textarea>
     {#if itError}
@@ -261,7 +261,6 @@
       lang="en"
       oninput={edit('en')}
       onblur={(e) => noteCaret('en', e.currentTarget)}
-      onkeydown={textKeys('en')}
       {@attach grow}
     ></textarea>
   </label>

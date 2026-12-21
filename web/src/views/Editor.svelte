@@ -14,6 +14,8 @@
   import SpeakersSheet from '../components/SpeakersSheet.svelte';
   import Transport from '../components/Transport.svelte';
   import VideoPane from '../components/VideoPane.svelte';
+  import ShortcutsDialog from '../components/ShortcutsDialog.svelte';
+  import { SEEK_STEP, shortcutFor } from '../lib/shortcuts';
 
   let { id }: { id: string } = $props();
 
@@ -27,6 +29,11 @@
   let exportBtn: HTMLButtonElement | undefined = $state();
   let speakersOpen = $state(false);
   let speakersBtn: HTMLButtonElement | undefined = $state();
+  let helpOpen = $state(false);
+  /** Where focus goes back to when the shortcuts dialog closes. */
+  let helpReturn: HTMLElement | null = null;
+  /** Height of the sticky video block (portrait): focused items scroll clear of it. */
+  let topH = $state(0);
 
   async function load() {
     status = 'loading';
@@ -53,13 +60,56 @@
     if (t?.matches('textarea, input')) void autosave.flush();
   }
 
+  // WCAG 2.4.11: html's scroll-padding-top (app.css) keeps focus out from under the sticky
+  // video in portrait; at ≥ 768 px the video is beside the list and only the header counts.
+  $effect(() => {
+    const s = document.documentElement.style;
+    s.setProperty('--sticky-h', `${topH}px`);
+    return () => s.removeProperty('--sticky-h');
+  });
+
+  // Desktop shortcuts (F14; lib/shortcuts.ts). Block actions (split, merge, set start/end)
+  // are handled by the open BlockEditor.
+  function onkeydown(e: KeyboardEvent) {
+    if (status !== 'ready') return;
+    switch (shortcutFor(e)) {
+      case 'toggle':
+        player.toggle();
+        break;
+      case 'back':
+        player.seek(editor.currentTime - SEEK_STEP);
+        break;
+      case 'forward':
+        player.seek(editor.currentTime + SEEK_STEP);
+        break;
+      case 'undo':
+        editor.undo();
+        break;
+      case 'redo':
+        editor.redo();
+        break;
+      case 'help':
+        openHelp();
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+  }
+  function openHelp() {
+    helpReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    helpOpen = true;
+  }
+
   const base = $derived(`/api/projects/${encodeURIComponent(id)}`);
 </script>
+
+<svelte:window {onkeydown} />
 
 <main class="page" {onfocusout}>
   <h1 class="visually-hidden">Edit captions</h1>
   <div class="split">
-    <section class="sticky top" aria-label="Video">
+    <section class="sticky top" aria-label="Video" bind:offsetHeight={topH}>
       <VideoPane
         {editor}
         {player}
@@ -69,7 +119,12 @@
       />
       <Transport {player} />
       <SaveStatus {autosave} />
-      <HistoryButtons {editor} />
+      <div class="toolbar">
+        <button class="btn keys-btn" type="button" aria-haspopup="dialog" onclick={openHelp}>
+          <span aria-hidden="true">⌨</span> Keyboard shortcuts
+        </button>
+        <HistoryButtons {editor} />
+      </div>
     </section>
     <section aria-label="Captions">
       {#if status === 'loading'}
@@ -115,6 +170,16 @@
   />
 {/if}
 
+{#if helpOpen}
+  <ShortcutsDialog
+    onclose={() => {
+      helpOpen = false;
+      if (helpReturn?.isConnected) helpReturn.focus();
+      helpReturn = null;
+    }}
+  />
+{/if}
+
 {#if exportOpen}
   <ExportSheet
     {id}
@@ -138,6 +203,35 @@
       top: var(--header-h);
       z-index: 5;
       background: var(--bg);
+    }
+  }
+  /* Desktop: the video column sticks beside the list and scrolls on its own if taller than
+     the window (the list scrolls with the page). */
+  @media (min-width: 768px) {
+    .top {
+      max-height: calc(100dvh - var(--header-h) - 2 * var(--space-4));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 4px; /* room for focus outlines inside the scroller */
+      margin: -4px;
+    }
+  }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding-top: var(--space-1);
+  }
+  .keys-btn {
+    display: none; /* phones and tablets in portrait: no hardware keyboard expected */
+    margin-right: auto;
+    padding: 0 var(--space-3);
+    font-size: var(--text-sm);
+  }
+  @media (min-width: 768px) {
+    .keys-btn {
+      display: inline-flex;
     }
   }
   .actions {

@@ -225,7 +225,7 @@
     width: 100%;
     min-height: var(--target);
     padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-md);
     background: var(--bg);
   }

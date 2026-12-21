@@ -9,6 +9,8 @@ const NAME_KEY = 'subtitler.name';
 export const NAME_MAX = 30;
 
 interface Me {
+  /** The backend answers GET /api/me with 200 `{authenticated: false}` when signed out. */
+  authenticated?: boolean;
   name: string | null;
 }
 
@@ -40,6 +42,10 @@ class Session {
   async load() {
     try {
       const me = await api.get<Me>('/me');
+      if (me.authenticated === false) {
+        this.#signedOut();
+        return;
+      }
       this.name = me.name;
       this.status = 'authed';
       // A new session after logout has no name: restore the one remembered on this device.

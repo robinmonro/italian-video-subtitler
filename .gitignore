@@ -39,3 +39,7 @@ web/playwright-report/
 web/blob-report/
 web/playwright/.cache/
 web/e2e/.media/
+web/e2e-real/.media/
+web/test-results-real/
+web/playwright-report-real/
+web/.lighthouseci/

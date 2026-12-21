@@ -112,6 +112,12 @@
 </div>
 
 <style>
+  /* Desktop: the upload button and its progress keep phone proportions, not the page width. */
+  @media (min-width: 768px) {
+    .uploader {
+      max-width: 28rem;
+    }
+  }
   .upload {
     min-height: 56px;
     font-size: var(--text-lg);

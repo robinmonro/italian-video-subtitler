@@ -11,9 +11,13 @@
     "test:unit": "vitest run --dir src",
     "dev:mock": "MOCK_API=1 vite",
     "preview:mock": "vite build && MOCK_API=1 vite preview",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e-real": "playwright test -c playwright.real.config.ts",
+    "budgets": "node scripts/check-budgets.mjs",
+    "lighthouse": "node scripts/lighthouse.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.1",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "svelte": "5.63.0",

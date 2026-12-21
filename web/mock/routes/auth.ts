@@ -42,8 +42,9 @@ const routes: Route[] = [
   {
     method: 'GET',
     path: '/api/me',
+    public: true, // like the real backend: 200 {authenticated: false} when signed out
     handle({ session }) {
-      return { body: { name: session.name } };
+      return { body: { authenticated: session.authed, name: session.authed ? session.name : null } };
     },
   },
   {
@@ -56,7 +57,7 @@ const routes: Route[] = [
         return fail(422, 'Name must be 1–30 characters.', 'invalid_name');
       }
       session.name = name;
-      return { body: { name } };
+      return { body: { authenticated: true, name } };
     },
   },
 ];

@@ -35,14 +35,15 @@
   --bg: #ffffff;
   --surface: #f4f4f6;
   --surface-2: #e9e9ee;
-  --border: #d4d4db;
+  --border: #d4d4db; /* decorative (cards, dividers) */
+  --border-strong: #7c7c88; /* form fields: ≥ 3:1 on bg and surface (WCAG 1.4.11) */
   --text: #16161a;
   --text-muted: #5b5b66;
   --accent: #142d78;
   --accent-contrast: #ffffff;
   --focus: #1a5cff;
-  --ok: #1b7f3b;
-  --warn: #b25e00;
+  --ok: #1a7337; /* ≥ 4.5:1 on bg, surface and surface-2 */
+  --warn: #9e5400;
   --danger: #b3261e;
 
   /* Speaker palette (matches the burned-in caption outlines) */
@@ -69,6 +70,7 @@
     --surface: #1b1b20;
     --surface-2: #26262d;
     --border: #3a3a44;
+    --border-strong: #71717e;
     --text: #ececf1;
     --text-muted: #a3a3b0;
     --accent: #8fa8ff;
@@ -105,6 +107,14 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Focus and scrolls land clear of the sticky header and, in the portrait editor, the sticky
+     video (--sticky-h, set by Editor.svelte). WCAG 2.4.11. */
+  scroll-padding-top: calc(var(--header-h) + var(--sticky-h, 0px) + var(--space-2));
+}
+@media (min-width: 768px) {
+  html {
+    scroll-padding-top: calc(var(--header-h) + var(--space-2));
+  }
 }
 
 body {
@@ -205,7 +215,7 @@ textarea {
 .field select {
   min-height: var(--target);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   background: var(--bg);
 }

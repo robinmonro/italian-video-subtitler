@@ -7,7 +7,7 @@ async function watchErrors(page: Page) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => {
-    // Expected 401s (signed-out /api/me, wrong password) are logged as resource errors.
+    // Expected 401s (wrong password, signed-out API calls) are logged as resource errors.
     if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text());
   });
   await page.addInitScript(() => {
