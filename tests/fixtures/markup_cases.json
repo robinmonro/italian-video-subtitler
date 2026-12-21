@@ -1,0 +1,634 @@
+[
+ {
+  "input": "",
+  "tokens": [],
+  "formatted": ""
+ },
+ {
+  "input": "   ",
+  "tokens": [],
+  "formatted": ""
+ },
+ {
+  "input": "Ciao a tutti",
+  "tokens": [
+   {
+    "t": "Ciao"
+   },
+   {
+    "t": "a"
+   },
+   {
+    "t": "tutti"
+   }
+  ],
+  "formatted": "Ciao a tutti"
+ },
+ {
+  "input": "Ciao, come stai?",
+  "tokens": [
+   {
+    "t": "Ciao,"
+   },
+   {
+    "t": "come"
+   },
+   {
+    "t": "stai?"
+   }
+  ],
+  "formatted": "Ciao, come stai?"
+ },
+ {
+  "input": "«Va bene», ha detto.",
+  "tokens": [
+   {
+    "t": "«Va"
+   },
+   {
+    "t": "bene»,"
+   },
+   {
+    "t": "ha"
+   },
+   {
+    "t": "detto."
+   }
+  ],
+  "formatted": "«Va bene», ha detto."
+ },
+ {
+  "input": "Che bello!!! Davvero…",
+  "tokens": [
+   {
+    "t": "Che"
+   },
+   {
+    "t": "bello!!!"
+   },
+   {
+    "t": "Davvero…"
+   }
+  ],
+  "formatted": "Che bello!!! Davvero…"
+ },
+ {
+  "input": "(parentesi) e [quadre]",
+  "tokens": [
+   {
+    "t": "(parentesi)"
+   },
+   {
+    "t": "e"
+   },
+   {
+    "t": "[quadre]"
+   }
+  ],
+  "formatted": "(parentesi) e [quadre]"
+ },
+ {
+  "input": "¿Qué? ¡Sì!",
+  "tokens": [
+   {
+    "t": "¿Qué?"
+   },
+   {
+    "t": "¡Sì!"
+   }
+  ],
+  "formatted": "¿Qué? ¡Sì!"
+ },
+ {
+  "input": "l'amico dell'anno",
+  "tokens": [
+   {
+    "t": "l'amico"
+   },
+   {
+    "t": "dell'anno"
+   }
+  ],
+  "formatted": "l'amico dell'anno"
+ },
+ {
+  "input": "  spazi   multipli\tcon\ttab  ",
+  "tokens": [
+   {
+    "t": "spazi"
+   },
+   {
+    "t": "multipli"
+   },
+   {
+    "t": "con"
+   },
+   {
+    "t": "tab"
+   }
+  ],
+  "formatted": "spazi multipli con tab"
+ },
+ {
+  "input": "3 > 2 ma non sempre",
+  "tokens": [
+   {
+    "t": "3"
+   },
+   {
+    "t": ">"
+   },
+   {
+    "t": "2"
+   },
+   {
+    "t": "ma"
+   },
+   {
+    "t": "non"
+   },
+   {
+    "t": "sempre"
+   }
+  ],
+  "formatted": "3 > 2 ma non sempre"
+ },
+ {
+  "input": "a-b e c+d",
+  "tokens": [
+   {
+    "t": "a-b"
+   },
+   {
+    "t": "e"
+   },
+   {
+    "t": "c+d"
+   }
+  ],
+  "formatted": "a-b e c+d"
+ },
+ {
+  "input": "- trattino solo",
+  "tokens": [
+   {
+    "t": "-"
+   },
+   {
+    "t": "trattino"
+   },
+   {
+    "t": "solo"
+   }
+  ],
+  "formatted": "- trattino solo"
+ },
+ {
+  "input": "+ più solo",
+  "tokens": [
+   {
+    "t": "+"
+   },
+   {
+    "t": "più"
+   },
+   {
+    "t": "solo"
+   }
+  ],
+  "formatted": "+ più solo"
+ },
+ {
+  "input": "ho visto +gli amici",
+  "tokens": [
+   {
+    "t": "ho"
+   },
+   {
+    "t": "visto"
+   },
+   {
+    "t": "gli",
+    "kind": "added"
+   },
+   {
+    "t": "amici"
+   }
+  ],
+  "formatted": "ho visto +gli amici"
+ },
+ {
+  "input": "sono -molto stanco",
+  "tokens": [
+   {
+    "t": "sono"
+   },
+   {
+    "t": "molto",
+    "kind": "extra"
+   },
+   {
+    "t": "stanco"
+   }
+  ],
+  "formatted": "sono -molto stanco"
+ },
+ {
+  "input": "io sono andato>andata via",
+  "tokens": [
+   {
+    "t": "io"
+   },
+   {
+    "t": "sono"
+   },
+   {
+    "t": "andato",
+    "kind": "wrong",
+    "fix": "andata"
+   },
+   {
+    "t": "via"
+   }
+  ],
+  "formatted": "io sono andato>andata via"
+ },
+ {
+  "input": "+a_me piace",
+  "tokens": [
+   {
+    "t": "a me",
+    "kind": "added"
+   },
+   {
+    "t": "piace"
+   }
+  ],
+  "formatted": "+a_me piace"
+ },
+ {
+  "input": "ho_fatto>facevo ogni giorno",
+  "tokens": [
+   {
+    "t": "ho fatto",
+    "kind": "wrong",
+    "fix": "facevo"
+   },
+   {
+    "t": "ogni"
+   },
+   {
+    "t": "giorno"
+   }
+  ],
+  "formatted": "ho_fatto>facevo ogni giorno"
+ },
+ {
+  "input": "«+va.»",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "t": "«"
+     },
+     {
+      "t": "va",
+      "kind": "added"
+     },
+     {
+      "t": ".»"
+     }
+    ]
+   }
+  ],
+  "formatted": "«+va.»"
+ },
+ {
+  "input": "(-proprio),",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "t": "("
+     },
+     {
+      "t": "proprio",
+      "kind": "extra"
+     },
+     {
+      "t": "),"
+     }
+    ]
+   }
+  ],
+  "formatted": "(-proprio),"
+ },
+ {
+  "input": "detto>dette!",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "t": "detto",
+      "kind": "wrong",
+      "fix": "dette"
+     },
+     {
+      "t": "!"
+     }
+    ]
+   }
+  ],
+  "formatted": "detto>dette!"
+ },
+ {
+  "input": "+gli, -lo e il>lo.",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "t": "gli",
+      "kind": "added"
+     },
+     {
+      "t": ","
+     }
+    ]
+   },
+   {
+    "t": "lo",
+    "kind": "extra"
+   },
+   {
+    "t": "e"
+   },
+   {
+    "parts": [
+     {
+      "t": "il",
+      "kind": "wrong",
+      "fix": "lo"
+     },
+     {
+      "t": "."
+     }
+    ]
+   }
+  ],
+  "formatted": "+gli, -lo e il>lo."
+ },
+ {
+  "input": "a>b>c",
+  "tokens": [
+   {
+    "t": "a>b>c"
+   }
+  ],
+  "formatted": "a>b>c"
+ },
+ {
+  "input": ">fix",
+  "tokens": [
+   {
+    "t": ">fix"
+   }
+  ],
+  "formatted": ">fix"
+ },
+ {
+  "input": "wrong>",
+  "tokens": [
+   {
+    "t": "wrong>"
+   }
+  ],
+  "formatted": "wrong>"
+ },
+ {
+  "input": "+.",
+  "tokens": [
+   {
+    "t": "+."
+   }
+  ],
+  "formatted": "+."
+ },
+ {
+  "input": "-!",
+  "tokens": [
+   {
+    "t": "-!"
+   }
+  ],
+  "formatted": "-!"
+ },
+ {
+  "input": "{+gl}i{-l} amici",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "t": "gl",
+      "kind": "added"
+     },
+     {
+      "t": "i"
+     },
+     {
+      "t": "l",
+      "kind": "extra"
+     }
+    ]
+   },
+   {
+    "t": "amici"
+   }
+  ],
+  "formatted": "{+gl}i{-l} amici"
+ },
+ {
+  "input": "bell{o>a} ragazza",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "t": "bell"
+     },
+     {
+      "t": "o",
+      "kind": "wrong",
+      "fix": "a"
+     }
+    ]
+   },
+   {
+    "t": "ragazza"
+   }
+  ],
+  "formatted": "bell{o>a} ragazza"
+ },
+ {
+  "input": "{+a_me}",
+  "tokens": [
+   {
+    "t": "a me",
+    "kind": "added"
+   }
+  ],
+  "formatted": "+a_me"
+ },
+ {
+  "input": "{-di_più}",
+  "tokens": [
+   {
+    "t": "di più",
+    "kind": "extra"
+   }
+  ],
+  "formatted": "-di_più"
+ },
+ {
+  "input": "pre{+x}post{-y}fine",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "t": "pre"
+     },
+     {
+      "t": "x",
+      "kind": "added"
+     },
+     {
+      "t": "post"
+     },
+     {
+      "t": "y",
+      "kind": "extra"
+     },
+     {
+      "t": "fine"
+     }
+    ]
+   }
+  ],
+  "formatted": "pre{+x}post{-y}fine"
+ },
+ {
+  "input": "«{+va}.»",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "t": "«"
+     },
+     {
+      "t": "va",
+      "kind": "added"
+     },
+     {
+      "t": ".»"
+     }
+    ]
+   }
+  ],
+  "formatted": "«+va.»"
+ },
+ {
+  "input": "{a>b}{c>d}",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "t": "a",
+      "kind": "wrong",
+      "fix": "b"
+     },
+     {
+      "t": "c",
+      "kind": "wrong",
+      "fix": "d"
+     }
+    ]
+   }
+  ],
+  "formatted": "{a>b}{c>d}"
+ },
+ {
+  "input": "x{+y}",
+  "tokens": [
+   {
+    "parts": [
+     {
+      "t": "x"
+     },
+     {
+      "t": "y",
+      "kind": "added"
+     }
+    ]
+   }
+  ],
+  "formatted": "x{+y}"
+ },
+ {
+  "input": "{+x",
+  "error": "line 1: unclosed '{' in '{+x'"
+ },
+ {
+  "input": "a}b",
+  "error": "line 1: '}' without '{' in 'a}b'"
+ },
+ {
+  "input": "{+}",
+  "error": "line 1: bad mark {+} (use {+x}, {-x} or {a>b})"
+ },
+ {
+  "input": "{-}",
+  "error": "line 1: bad mark {-} (use {+x}, {-x} or {a>b})"
+ },
+ {
+  "input": "{>}",
+  "error": "line 1: bad mark {>} (use {+x}, {-x} or {a>b})"
+ },
+ {
+  "input": "{a>}",
+  "error": "line 1: bad mark {a>} (use {+x}, {-x} or {a>b})"
+ },
+ {
+  "input": "{plain}",
+  "error": "line 1: bad mark {plain} (use {+x}, {-x} or {a>b})"
+ },
+ {
+  "input": "{a{b}}",
+  "error": "line 1: nested '{' in '{a{b}}'"
+ },
+ {
+  "input": "ok {a>b>c} no",
+  "error": "line 1: bad mark {a>b>c} (use {+x}, {-x} or {a>b})"
+ },
+ {
+  "input": "}{",
+  "error": "line 1: '}' without '{' in '}{'"
+ },
+ {
+  "input": "l'{+a",
+  "error": "line 1: unclosed '{' in \"l'{+a\""
+ },
+ {
+  "input": "dell'{x} ok",
+  "error": "line 1: bad mark {x} (use {+x}, {-x} or {a>b})"
+ },
+ {
+  "input": "it's \"{+x",
+  "error": "line 1: unclosed '{' in '\"{+x'"
+ },
+ {
+  "input": "l'\"{+a",
+  "error": "line 1: unclosed '{' in 'l\\'\"{+a'"
+ },
+ {
+  "input": "a\\b}",
+  "error": "line 1: '}' without '{' in 'a\\\\b}'"
+ }
+]
