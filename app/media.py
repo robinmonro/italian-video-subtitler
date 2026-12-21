@@ -14,8 +14,11 @@ import json
 import os
 import subprocess
 import sys
+import threading
+import time
 from array import array
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
@@ -44,6 +47,7 @@ PROXY_TIMEOUT_S = 600.0
 POSTER_TIMEOUT_S = 30.0
 PEAKS_TIMEOUT_S = 120.0
 STDERR_TAIL_CHARS = 2000
+CANCEL_POLL_S = 0.2  # how often a cancellable run() checks its cancel event
 
 GENERIC_ERROR = "Sorry, we couldn't process this video. Try exporting it again as MP4."
 
@@ -55,6 +59,13 @@ class MediaError(Exception):
         super().__init__(user_message)
         self.user_message = user_message
         self.detail = detail
+
+
+class Cancelled(MediaError):
+    """run() killed its subprocess because the cancel event was set (job cancelled/timed out)."""
+
+    def __init__(self) -> None:
+        super().__init__("Cancelled.", "cancelled")
 
 
 @dataclass(frozen=True)
@@ -101,15 +112,71 @@ def _env() -> dict[str, str]:
     }
 
 
+_cancel_local = threading.local()
+
+
+@contextmanager
+def cancel_on(event: threading.Event | None) -> Iterator[None]:
+    """Within this block, every run() on this thread is killed when ``event`` is set.
+
+    Used by the job runner so handlers need not pass a cancel event to each helper."""
+    prev = getattr(_cancel_local, "event", None)
+    _cancel_local.event = event
+    try:
+        yield
+    finally:
+        _cancel_local.event = prev
+
+
+def _run_cancellable(
+    args: list[str], timeout: float, cpu_seconds: int, memory_bytes: int | None,
+    cancel: threading.Event,
+) -> subprocess.CompletedProcess[bytes]:
+    if cancel.is_set():
+        raise Cancelled()
+    try:
+        proc = subprocess.Popen(  # argument list, never a shell
+            args,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=_env(),
+            close_fds=True,
+            preexec_fn=functools.partial(_limits, cpu_seconds, memory_bytes),  # noqa: PLW1509 - as in run()
+        )
+    except OSError as exc:
+        raise MediaError(GENERIC_ERROR, f"{args[0]}: {exc}") from None
+    deadline = time.monotonic() + timeout
+    with proc:
+        while True:
+            left = deadline - time.monotonic()
+            try:
+                out, err = proc.communicate(timeout=max(min(CANCEL_POLL_S, left), 0.0))
+                break
+            except subprocess.TimeoutExpired:
+                if cancel.is_set():
+                    proc.kill()
+                    proc.communicate()
+                    raise Cancelled() from None
+                if time.monotonic() >= deadline:
+                    proc.kill()
+                    _, err = proc.communicate()
+                    tail = (err or b"").decode("utf-8", "replace")[-STDERR_TAIL_CHARS:]
+                    raise MediaError("Processing this video took too long.", tail) from None
+    return subprocess.CompletedProcess(args, proc.returncode, out, err)
+
+
 def run(
     argv: Sequence[str | os.PathLike[str]],
     timeout: float,
     *,
     memory_bytes: int | None = MEMORY_LIMIT_BYTES,
+    cancel: threading.Event | None = None,
 ) -> subprocess.CompletedProcess[bytes]:
     """Run ffmpeg/ffprobe safely; return the completed process (stdout as bytes).
 
-    Raises MediaError (generic user message, stderr tail in ``detail``) on failure or timeout.
+    Raises MediaError (generic user message, stderr tail in ``detail``) on failure or timeout,
+    and Cancelled once ``cancel`` (default: the event of an enclosing ``cancel_on``) is set.
     """
     args = [os.fspath(a) for a in argv]
     if not args:
@@ -118,6 +185,13 @@ def run(
         args.insert(1, "-nostdin")
     threads = ENCODE_THREADS + 2
     cpu_seconds = int(timeout * threads) + 5
+    cancel = cancel if cancel is not None else getattr(_cancel_local, "event", None)
+    if cancel is not None:
+        proc = _run_cancellable(args, timeout, cpu_seconds, memory_bytes, cancel)
+        if proc.returncode != 0:
+            tail = proc.stderr.decode("utf-8", "replace")[-STDERR_TAIL_CHARS:]
+            raise MediaError(GENERIC_ERROR, f"exit {proc.returncode}: {tail}")
+        return proc
     try:
         proc = subprocess.run(  # argument list, never a shell
             args,
@@ -318,15 +392,19 @@ SDR_PARAMS = "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:r
 
 
 def _proxy_filter(info: MediaInfo) -> str:
-    w, h = proxy_size(info.width, info.height)
-    if info.hdr and has_filter("zscale") and has_filter("tonemap"):
+    return sdr_scale_filter(info.hdr, *proxy_size(info.width, info.height))
+
+
+def sdr_scale_filter(hdr: bool, w: int, h: int) -> str:
+    """Scale to w x h and convert to SDR BT.709 yuv420p (tone-mapping HDR when possible)."""
+    if hdr and has_filter("zscale") and has_filter("tonemap"):
         return (
             f"scale={w}:{h}:flags=bicubic,"
             "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,"
             "tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,"
             f"format=yuv420p,setsar=1,{SDR_PARAMS}"
         )
-    if info.hdr:  # no zimg in this ffmpeg: plain matrix conversion (looks flatter)
+    if hdr:  # no zimg in this ffmpeg: plain matrix conversion (looks flatter)
         return (
             f"scale={w}:{h}:flags=bicubic:in_color_matrix=bt2020:out_color_matrix=bt709"
             f":out_range=tv,format=yuv420p,setsar=1,{SDR_PARAMS}"

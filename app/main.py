@@ -16,7 +16,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
-from app import costs, db, janitor
+from app import costs, db, janitor, jobs
 from app.api import install_api
 from app.config import Settings, load_settings
 
@@ -125,9 +125,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.janitor.start()
     app.state.costs = costs.CostRefresher(settings)
     app.state.costs.start()
+    app.state.jobs = jobs.Runner(settings)
+    app.state.jobs.start()
     try:
         yield
     finally:
+        app.state.jobs.stop()
         app.state.costs.stop()
         app.state.janitor.stop()
         db.close()
