@@ -1,0 +1,457 @@
+{
+ "id": "00000000-0000-4000-8000-000000000001",
+ "status": "completed",
+ "audio_url": "https://cdn.assemblyai.com/upload/synthetic-fixture",
+ "speech_models": [
+  "assemblyai-stt-3-7"
+ ],
+ "speech_model_used": "assemblyai-stt-3-7",
+ "language_codes": [
+  "en",
+  "it"
+ ],
+ "language_code": null,
+ "language_confidence": null,
+ "speaker_labels": true,
+ "disfluencies": true,
+ "punctuate": true,
+ "format_text": true,
+ "audio_duration": 10,
+ "error": null,
+ "text": "Hi everyone, so today I want to tell you about my trip. Ciao a tutti, sono andata a Roma con la mia amica. Che bello!",
+ "confidence": 0.92,
+ "words": [
+  {
+   "text": "Hi",
+   "start": 320,
+   "end": 560,
+   "confidence": 0.93,
+   "speaker": "A",
+   "channel": null
+  },
+  {
+   "text": "everyone,",
+   "start": 620,
+   "end": 1070,
+   "confidence": 0.93,
+   "speaker": "A",
+   "channel": null
+  },
+  {
+   "text": "so",
+   "start": 1130,
+   "end": 1370,
+   "confidence": 0.93,
+   "speaker": "A",
+   "channel": null
+  },
+  {
+   "text": "today",
+   "start": 1430,
+   "end": 1760,
+   "confidence": 0.93,
+   "speaker": "A",
+   "channel": null
+  },
+  {
+   "text": "I",
+   "start": 1820,
+   "end": 2030,
+   "confidence": 0.93,
+   "speaker": "A",
+   "channel": null
+  },
+  {
+   "text": "want",
+   "start": 2090,
+   "end": 2390,
+   "confidence": 0.93,
+   "speaker": "A",
+   "channel": null
+  },
+  {
+   "text": "to",
+   "start": 2450,
+   "end": 2690,
+   "confidence": 0.93,
+   "speaker": "A",
+   "channel": null
+  },
+  {
+   "text": "tell",
+   "start": 2750,
+   "end": 3050,
+   "confidence": 0.93,
+   "speaker": "A",
+   "channel": null
+  },
+  {
+   "text": "you",
+   "start": 3110,
+   "end": 3380,
+   "confidence": 0.93,
+   "speaker": "A",
+   "channel": null
+  },
+  {
+   "text": "about",
+   "start": 3440,
+   "end": 3770,
+   "confidence": 0.93,
+   "speaker": "A",
+   "channel": null
+  },
+  {
+   "text": "my",
+   "start": 3830,
+   "end": 4070,
+   "confidence": 0.93,
+   "speaker": "A",
+   "channel": null
+  },
+  {
+   "text": "trip.",
+   "start": 4130,
+   "end": 4460,
+   "confidence": 0.93,
+   "speaker": "A",
+   "channel": null
+  },
+  {
+   "text": "Ciao",
+   "start": 4700,
+   "end": 5000,
+   "confidence": 0.93,
+   "speaker": "B",
+   "channel": null
+  },
+  {
+   "text": "a",
+   "start": 5060,
+   "end": 5270,
+   "confidence": 0.93,
+   "speaker": "B",
+   "channel": null
+  },
+  {
+   "text": "tutti,",
+   "start": 5330,
+   "end": 5690,
+   "confidence": 0.93,
+   "speaker": "B",
+   "channel": null
+  },
+  {
+   "text": "sono",
+   "start": 5750,
+   "end": 6050,
+   "confidence": 0.93,
+   "speaker": "B",
+   "channel": null
+  },
+  {
+   "text": "andata",
+   "start": 6110,
+   "end": 6470,
+   "confidence": 0.93,
+   "speaker": "B",
+   "channel": null
+  },
+  {
+   "text": "a",
+   "start": 6530,
+   "end": 6740,
+   "confidence": 0.93,
+   "speaker": "B",
+   "channel": null
+  },
+  {
+   "text": "Roma",
+   "start": 6800,
+   "end": 7100,
+   "confidence": 0.93,
+   "speaker": "B",
+   "channel": null
+  },
+  {
+   "text": "con",
+   "start": 7160,
+   "end": 7430,
+   "confidence": 0.93,
+   "speaker": "B",
+   "channel": null
+  },
+  {
+   "text": "la",
+   "start": 7490,
+   "end": 7730,
+   "confidence": 0.93,
+   "speaker": "B",
+   "channel": null
+  },
+  {
+   "text": "mia",
+   "start": 7790,
+   "end": 8060,
+   "confidence": 0.93,
+   "speaker": "B",
+   "channel": null
+  },
+  {
+   "text": "amica.",
+   "start": 8120,
+   "end": 8480,
+   "confidence": 0.93,
+   "speaker": "B",
+   "channel": null
+  },
+  {
+   "text": "Che",
+   "start": 8900,
+   "end": 9170,
+   "confidence": 0.93,
+   "speaker": "A",
+   "channel": null
+  },
+  {
+   "text": "bello!",
+   "start": 9230,
+   "end": 9590,
+   "confidence": 0.93,
+   "speaker": "A",
+   "channel": null
+  }
+ ],
+ "utterances": [
+  {
+   "speaker": "A",
+   "start": 320,
+   "end": 4460,
+   "confidence": 0.92,
+   "text": "Hi everyone, so today I want to tell you about my trip.",
+   "words": [
+    {
+     "text": "Hi",
+     "start": 320,
+     "end": 560,
+     "confidence": 0.93,
+     "speaker": "A",
+     "channel": null
+    },
+    {
+     "text": "everyone,",
+     "start": 620,
+     "end": 1070,
+     "confidence": 0.93,
+     "speaker": "A",
+     "channel": null
+    },
+    {
+     "text": "so",
+     "start": 1130,
+     "end": 1370,
+     "confidence": 0.93,
+     "speaker": "A",
+     "channel": null
+    },
+    {
+     "text": "today",
+     "start": 1430,
+     "end": 1760,
+     "confidence": 0.93,
+     "speaker": "A",
+     "channel": null
+    },
+    {
+     "text": "I",
+     "start": 1820,
+     "end": 2030,
+     "confidence": 0.93,
+     "speaker": "A",
+     "channel": null
+    },
+    {
+     "text": "want",
+     "start": 2090,
+     "end": 2390,
+     "confidence": 0.93,
+     "speaker": "A",
+     "channel": null
+    },
+    {
+     "text": "to",
+     "start": 2450,
+     "end": 2690,
+     "confidence": 0.93,
+     "speaker": "A",
+     "channel": null
+    },
+    {
+     "text": "tell",
+     "start": 2750,
+     "end": 3050,
+     "confidence": 0.93,
+     "speaker": "A",
+     "channel": null
+    },
+    {
+     "text": "you",
+     "start": 3110,
+     "end": 3380,
+     "confidence": 0.93,
+     "speaker": "A",
+     "channel": null
+    },
+    {
+     "text": "about",
+     "start": 3440,
+     "end": 3770,
+     "confidence": 0.93,
+     "speaker": "A",
+     "channel": null
+    },
+    {
+     "text": "my",
+     "start": 3830,
+     "end": 4070,
+     "confidence": 0.93,
+     "speaker": "A",
+     "channel": null
+    },
+    {
+     "text": "trip.",
+     "start": 4130,
+     "end": 4460,
+     "confidence": 0.93,
+     "speaker": "A",
+     "channel": null
+    }
+   ],
+   "channel": null
+  },
+  {
+   "speaker": "B",
+   "start": 4700,
+   "end": 8480,
+   "confidence": 0.92,
+   "text": "Ciao a tutti, sono andata a Roma con la mia amica.",
+   "words": [
+    {
+     "text": "Ciao",
+     "start": 4700,
+     "end": 5000,
+     "confidence": 0.93,
+     "speaker": "B",
+     "channel": null
+    },
+    {
+     "text": "a",
+     "start": 5060,
+     "end": 5270,
+     "confidence": 0.93,
+     "speaker": "B",
+     "channel": null
+    },
+    {
+     "text": "tutti,",
+     "start": 5330,
+     "end": 5690,
+     "confidence": 0.93,
+     "speaker": "B",
+     "channel": null
+    },
+    {
+     "text": "sono",
+     "start": 5750,
+     "end": 6050,
+     "confidence": 0.93,
+     "speaker": "B",
+     "channel": null
+    },
+    {
+     "text": "andata",
+     "start": 6110,
+     "end": 6470,
+     "confidence": 0.93,
+     "speaker": "B",
+     "channel": null
+    },
+    {
+     "text": "a",
+     "start": 6530,
+     "end": 6740,
+     "confidence": 0.93,
+     "speaker": "B",
+     "channel": null
+    },
+    {
+     "text": "Roma",
+     "start": 6800,
+     "end": 7100,
+     "confidence": 0.93,
+     "speaker": "B",
+     "channel": null
+    },
+    {
+     "text": "con",
+     "start": 7160,
+     "end": 7430,
+     "confidence": 0.93,
+     "speaker": "B",
+     "channel": null
+    },
+    {
+     "text": "la",
+     "start": 7490,
+     "end": 7730,
+     "confidence": 0.93,
+     "speaker": "B",
+     "channel": null
+    },
+    {
+     "text": "mia",
+     "start": 7790,
+     "end": 8060,
+     "confidence": 0.93,
+     "speaker": "B",
+     "channel": null
+    },
+    {
+     "text": "amica.",
+     "start": 8120,
+     "end": 8480,
+     "confidence": 0.93,
+     "speaker": "B",
+     "channel": null
+    }
+   ],
+   "channel": null
+  },
+  {
+   "speaker": "A",
+   "start": 8900,
+   "end": 9590,
+   "confidence": 0.92,
+   "text": "Che bello!",
+   "words": [
+    {
+     "text": "Che",
+     "start": 8900,
+     "end": 9170,
+     "confidence": 0.93,
+     "speaker": "A",
+     "channel": null
+    },
+    {
+     "text": "bello!",
+     "start": 9230,
+     "end": 9590,
+     "confidence": 0.93,
+     "speaker": "A",
+     "channel": null
+    }
+   ],
+   "channel": null
+  }
+ ]
+}
