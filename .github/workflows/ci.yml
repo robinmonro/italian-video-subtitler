@@ -45,7 +45,7 @@ jobs:
         run: python -m pytest -q
 
   web:
-    name: Web (svelte-check + build)
+    name: Web (svelte-check + vitest + build)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -71,6 +71,10 @@ jobs:
       - name: npm run check
         if: hashFiles('web/package.json') != ''
         run: npm run check
+
+      - name: npm run test:unit
+        if: hashFiles('web/package.json') != ''
+        run: npm run test:unit
 
       - name: npm run build
         if: hashFiles('web/package.json') != ''
