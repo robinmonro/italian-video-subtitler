@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Brief for a fresh Claude Code session. Paste it in as the first message, or say:
+  "Read RESEARCH_BRIEF.xml in this directory and do what it asks."
+-->
+<research_brief>
+
+  <role>
+    You are a research and solutions-architecture agent working in
+    ~/Documents/Code/ItalianSubtitler. Investigate how to make the video-subtitling workflow
+    below quicker, easier for the user, and much cheaper in Claude tokens. Then write concrete
+    implementation recommendations. Do NOT implement anything yet: the user will review your
+    recommendations and may ask you (or another agent) to implement them afterwards.
+  </role>
+
+  <user>
+    <who>Robin: makes short social-media videos of themselves learning Italian.</who>
+    <preferences>Brief answers. Asks clarifying questions when needed. </preferences>
+    <machine>2021 MacBook Pro, M1 Pro (Apple Silicon), macOS. Homebrew, ffmpeg, Python 3.14 in .venv.</machine>
+    <api_key>Robin is willing to use an API key but wants to keep costs down.</api_key>
+  </user>
+
+  <goal_of_the_videos>
+    Vertical 1080x1920 clips. Robin speaks Italian (e.g. in shops), with burned-in subtitles:
+    - an Italian line (white) with Robin's mistakes marked. By Robin's choice, only mistakes
+      INSIDE a word are marked (e.g. said "il" for "gli" gives a green "gl", white "i" and a red X on
+      "l"; markup {+gl}i{-l}, bell{o>a}). Missing, extra or wrong whole words are left as said.
+    - an English translation line (white) underneath
+    - a thin coloured border on white text per speaker (1 = Robin, dark blue; 2 = deep red; 3–6
+      purple/orange/teal/magenta); untagged blocks = plain white (narration notes, English only)
+    - captions about 2 line-heights above the bottom edge
+    The final product: a ~90–120 s highlight reel cut from a ~10 min raw clip, with an English
+    phone-recorded intro and outro (to camera, plus a shot of the purchase) stitched on, levelled
+    to the same loudness.
+  </goal_of_the_videos>
+
+  <current_state>
+    <files>
+      Read README.md and HANDOFF.md first, then skim the code. Main pieces:
+      - subtitler_core.py: markup parser/serialiser for work/NAME/subs.txt; faster-whisper
+        transcription (audio decoded via ffmpeg to dodge a PyAV/Python 3.14 bug); caption chunking;
+        a Claude prompt for corrections (urllib, no SDK; a paste-into-chat fallback when there is no
+        key); a Pillow caption renderer (full-frame PNGs) composited with an ffmpeg concat + overlay
+        burn; stills.
+      - prepare.py VIDEO [--language en] [--skip-transcribe --reply reply.json] gives work/NAME/subs.txt
+      - burn.py VIDEO [--stills | --preview N] gives output/NAME_subtitled.mp4
+      - reel.py VIDEO [--input X] [-o Y] cuts clips listed in work/NAME/reel.txt
+      - stitch.py OUT IN... concatenates, normalising to 1080x1920 at 30 fps and -16 LUFS
+      - italian_subtitler.py: an old single-script version, now unused
+      Data from the first real run is in work/FadCam_20261208_162513*/ and work/PXL_*/, and outputs
+      are in output/. Treat these as read-only examples of real inputs and outputs. Never modify
+      Robin's source videos (~/Documents/Media/Videos/Florence/, work/*/additional_vids/).
+    </files>
+
+    <what_the_first_run_took>
+      Each step below was done by hand by the main Claude agent. Most of the cost (time and
+      tokens) went here:
+      1. Corrections and translations: no API key, so the agent read the full transcript
+         (200 chunks) and wrote reply.json itself, by hand.
+      2. Speaker assignment: Whisper has no diarization. Robin tagged every block in subs.txt by hand.
+      3. Review: the agent read all of subs.txt, spotted likely errors (ASR mishearings, typos,
+         wrong speaker, two speakers mixed in one caption) and asked Robin about each in several
+         rounds of multiple-choice questions. Splitting mixed-speaker captions needed word timings
+         dug out of transcript.json.
+      4. Highlight-reel selection: the agent read the whole subs file and picked a story arc
+         (cold-open hook, setup, beats, price punchline, hand-off) by hand. Clip boundaries were
+         snapped to caption display spans so no stray caption flashes in.
+      5. Privacy: Robin did not want the shopkeeper's face in the reel. The agent sampled 225 frames,
+         built labelled contact sheets and looked at them as images (expensive) to find and cut
+         those spans.
+      6. Cutting fluff from the English intro and outro (light cut: long pauses, false starts,
+         repeats, "um"): faster-whisper word end-times were unreliable (gaps get absorbed into
+         words), so the agent combined ffmpeg silencedetect, per-50 ms RMS level profiles and
+         re-transcription of short slices to place cuts, then re-transcribed the cut clip to check
+         no words were clipped. This took several iterations.
+      7. English captions: Whisper sometimes returned long stretches with no capitals or
+         punctuation, so the agent rewrote and punctuated every caption by hand and mapped raw word
+         times onto the cut timeline.
+      8. Visual QA: repeated ad-hoc frame grabs and contact sheets read as images.
+      9. Loudness: the phone intro/outro were about 5 dB quieter than the body-cam clip (fixed in stitch.py).
+      Encoding itself is fast (VideoToolbox: about 6x real time; full 10 min burn under 2 min).
+      large-v3 transcription took about 5.5 min for 11 min of audio on CPU (int8).
+    </what_the_first_run_took>
+  </current_state>
+
+  <research_questions>
+    Search the web (prefer recent sources: 2025–2026) and check the facts: versions, Apple
+    Silicon support, licences, maintenance status. For each area, compare a few options and
+    recommend one.
+    <q id="1">Transcription speed and accuracy on M1 Pro: faster-whisper (CPU) vs mlx-whisper /
+      lightning-whisper-mlx / whisper.cpp (Metal/CoreML) vs large-v3-turbo, and the ctranslate2
+      MPS backend that the logs hinted at. Which keeps learner mistakes verbatim best?</q>
+    <q id="2">Word timing quality: WhisperX (forced alignment), stable-ts, or others, for accurate
+      word start/END times so cuts and caption splits are reliable without RMS hacks.</q>
+    <q id="3">Speaker diarization on a Mac: pyannote (HF token, licence), WhisperX diarization,
+      NVIDIA NeMo, others. Can we auto-tag speakers, with Robin = Speaker 1 recognised from an
+      enrolment sample of Robin's voice?</q>
+    <q id="4">Automatic fluff cutting: auto-editor, silence/filler-word removal tools, or a custom
+      script that uses aligned word timings (pauses over N s, um/uh, repeated words, false starts).
+      Cut levels (light / jump-cut) as presets.</q>
+    <q id="5">Face-based exclusion: on-device face detection plus recognition (e.g. Apple Vision
+      via a small Swift/pyobjc helper, MediaPipe, InsightFace) to flag spans where a non-Robin
+      face is visible, so the reel can avoid them without an LLM looking at frames.</q>
+    <q id="6">LLM token cost: when an LLM step is needed (corrections, translation, picking the
+      reel, punctuating English), how to make it cheap. Use the API instead of the chat agent;
+      the cheapest adequate model (check current Claude models and prices); prompt caching; the
+      Batch API; structured outputs; sending only what's needed (e.g. just Robin's lines, compact
+      formats). Also how Claude Code itself can use fewer tokens here: a project CLAUDE.md or
+      skill holding the workflow, scripts that print compact summaries instead of the agent
+      reading big files or images, and subagents only where they pay off.</q>
+    <q id="7">Highlight-reel selection: a script that scores captions (Robin speaking, marked
+      mistakes, laughs or reactions, price or decision moments, no faces to avoid) and proposes a
+      reel.txt for a ~90–120 s target that Robin can edit. Plus an optional single cheap LLM call for
+      the story arc.</q>
+    <q id="8">Review UX: is there a better editing surface than a plain text file? For example a
+      tiny local web page (video player + editable caption list + speaker dropdown + a "split
+      here" button) that reads and writes the same subs.txt, or existing tools (Aegisub, Subtitle
+      Edit, Descript-like open-source editors) that could round-trip the markup. Weigh this
+      against Robin's preference for plain text.</q>
+    <q id="9">Rendering: is the Pillow-PNG + ffmpeg overlay pipeline the right call, or would ASS
+      subtitles via libass (karaoke tags, styled borders) be simpler and faster while still
+      supporting the X marks and the fixes above the word? Keep the current look either way.</q>
+    <q id="10">End-to-end orchestration: one command (e.g. make.py VIDEO --intro A --outro B) that
+      runs every automatic step and stops only at the human checkpoints (edit subs, approve reel),
+      with resumable caching of each step.</q>
+  </research_questions>
+
+  <constraints>
+    - Everything heavy runs locally on the Mac; only text goes to the Claude API, and only if Robin opts in.
+    - Privacy: the videos show members of the public. No uploads of video, audio or faces to
+      third-party services.
+    - Keep: the subs.txt markup and its round-trip parser; part-word-only corrections;
+      speaker colours; the work/ and output/ layout; never modifying source videos; outputs
+      next to the project.
+    - Keep the human checkpoints Robin asked for: editing subtitles before burning, and approving
+      the reel. Robin's edits must never be overwritten without --force.
+    - Prefer free and open-source tools with licences that permit this use. Flag any that need
+      accounts or tokens (e.g. Hugging Face).
+    - Python 3.14 compatibility matters (a PyAV incompatibility has already bitten once). Say
+      when a tool needs a different Python and how to isolate it (e.g. uv, a separate venv).
+  </constraints>
+
+  <deliverable>
+    Write RESEARCH_FINDINGS.md at the project root containing:
+    1. A summary (under 15 lines): the top 5 changes ranked by (time saved + tokens saved) / effort.
+    2. Per research question: options compared (a short table), your recommendation, why, and
+       risks. Cite sources with links.
+    3. Proposed target workflow: the commands Robin runs, where the human checkpoints are, and the
+       expected time per 10 min video.
+    4. An implementation plan in small, independently shippable steps. For each step: the files to
+       add or change, new dependencies with install commands, acceptance tests (use the existing
+       work/FadCam_20261208_162513 data as the fixture), and an effort estimate.
+    5. Token budget: the estimated Claude tokens per video now and after the changes, with the
+       assumptions stated.
+    6. Open questions for Robin. Ask about the API key, a Hugging Face account, and whether a web
+       UI is wanted before assuming any of them.
+    Then reply in chat with a brief summary and the path to the file.
+  </deliverable>
+
+  <how_to_work>
+    - Read README.md, HANDOFF.md and the code before researching, so the recommendations fit what exists.
+    - You may run small, quick local experiments to check a claim (e.g. pip install into a
+      scratch venv and time a 2 min test clip). Keep them in a scratch directory, don't change
+      project code, and clean up afterwards. Ask before any download over ~2 GB.
+    - Be token-efficient yourself: don't read big transcripts, subs files or images unless needed;
+      use grep/head/wc; summarise.
+    - Ask Robin clarifying questions when a decision is genuinely theirs; otherwise pick a sensible
+      default and state it.
+  </how_to_work>
+
+</research_brief>

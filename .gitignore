@@ -1,0 +1,26 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# Per-video data (personal videos, transcripts, renders)
+work/
+inputs/
+output/
+*.mp4
+*.mov
+
+# Secrets
+.env
+.env.*
+
+# OpenWolf / agent tooling state (machine-specific)
+.wolf/
+.codex/
+.claude/commands/
+.claude/rules/
+.claude/skills/
+.claude/settings.local.json

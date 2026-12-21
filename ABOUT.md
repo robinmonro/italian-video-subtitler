@@ -1,0 +1,79 @@
+# ABOUT: Italian Video Subtitler
+
+Overview for AI sessions (injected at session start by `.claude/settings.json`). Keep it current:
+update this file when you add, remove or repurpose a file.
+
+## What it does
+
+Burns bilingual Italian + English subtitles into short vertical videos for social media
+(Instagram Reels, TikTok, Shorts, WhatsApp). Speech can be English, Italian or both (code-switching).
+Optional "learner corrections" mark Italian mistakes TikTok-style: green for added letters, red ✗
+on wrong letters, the fix in green above.
+
+## Pipeline (CLI, macOS / Apple Silicon)
+
+```
+prepare.py VIDEO  ->  work/VIDEO/transcript.json + work/VIDEO/subs.txt   (human edits subs.txt)
+burn.py VIDEO     ->  output/VIDEO_subtitled.mp4
+```
+
+1. **Transcribe:** faster-whisper large-v3 (CPU, int8, word timestamps, VAD). `--language auto`
+   (default) uses `multilingual=True` so Whisper follows EN<->IT switches. Words are grouped into
+   caption chunks (≤ 8 words, ≤ ~4 s, split at pauses/punctuation) by `chunk_words()`, and each
+   chunk gets a language tag (`tag_languages()`, a stop-word heuristic).
+2. **Translate (default):** a local LLM via mlx-lm (`mlx-community/Qwen3.5-9B-4bit`) translates each
+   chunk into the other language, with neighbouring lines as context. The speech stays verbatim on
+   the line of its own language.
+3. **Corrections (`--corrections`, `--full`):** Claude API (`ANTHROPIC_API_KEY`, plain urllib)
+   marks Italian mistakes and translates. Without a key it writes `prompt.txt` for pasting into
+   Claude chat; the reply comes back with `--reply`.
+4. **Burn:** Pillow renders each caption as a transparent PNG (Poppins Bold, speaker-coloured
+   outline, correction marks). ffmpeg overlays them (concat list) and encodes x264 CRF 20 or
+   VideoToolbox. Homebrew ffmpeg has no libass, which is why rendering is done in Pillow.
+
+## subs.txt format (the editable file)
+
+```
+[00:02.00 --> 00:06.00] Speaker 2
+IT: ho visto {+gl}i{-l} amici, la casa è bell{o>a}
+EN: I saw the friends, the house is beautiful
+```
+Markup: `+word` missing · `wrong>fix` · `-word` extra · `{+x}` `{-x}` `{a>b}` inside a word ·
+`_` = space inside a mark. Speakers 1–6 set the border colour (1 = dark blue = Robin).
+No speaker + empty IT = plain white note for viewers. Full spec: `SUBS_HEADER` in subtitler_core.py.
+
+## File index
+
+| Path | Purpose |
+|---|---|
+| `ABOUT.md` | This overview + index |
+| `README.md` | User-facing setup, usage, flags, markup table |
+| `subtitler_core.py` | All shared logic: paths, markup parse/format, subs.txt read/write, transcribe, chunking, language tagging, local translation, Claude prompts/merge, Renderer (Pillow), timeline, ffmpeg burn, stills |
+| `prepare.py` | CLI step 1: transcribe + translate (+ corrections) -> subs.txt |
+| `burn.py` | CLI step 2: subs.txt -> burned-in video (`--stills`, `--preview N`, `--encoder`, `--size`, `--bottom`, `--y`) |
+| `reel.py` | Extra: cut a highlight reel from the subtitled video using `work/VIDEO/reel.txt` |
+| `stitch.py` | Extra: join clips, scaled/padded to 1080x1920 at 30 fps, loudness-levelled to -16 LUFS |
+| `fonts/` | Poppins Bold + OFL licence |
+| `requirements.txt` | faster-whisper, Pillow, numpy, mlx-lm (Apple Silicon only) |
+| `docs/archive/` | Superseded: `HANDOFF.md` (original brief), `RESEARCH_BRIEF.xml` + `RESEARCH_FINDINGS.md` (Dec 2026 benchmarks/ideas, mostly unbuilt) |
+| `docs/` | Plans and design docs (e.g. the website plan) |
+| `work/`, `inputs/`, `output/` | Per-video working files, source videos, rendered videos (git-ignored) |
+| `.wolf/`, `.claude/rules`, `.claude/skills`, `.claude/commands`, `.codex/`, `AGENTS.md`, `CLAUDE.md` | OpenWolf context tooling (not app code) |
+
+## Decisions and measured facts (keep)
+
+- **ASR:** faster-whisper large-v3 keeps learner mistakes best (14% WER on 120 s learner Italian;
+  mlx-turbo 41%, whisper.cpp 48%, Parakeet 34%). Parakeet v3 dropped the Italian half of an
+  EN->IT code-switched clip completely. Large-v3 int8 on an M1 Pro: ~40 s for 64 s of audio.
+- **Translation:** tested on an EN/IT clip (2026-12-21). Qwen 3.5 9B (4-bit MLX) beat Gemma 4 12B
+  (rewrote the source text) and TranslateGemma 4B (can't keep one output line per caption). Whisper
+  `task=translate` only goes into English and its segments don't line up with the captions.
+- **Caption timing:** each caption shows until end + 0.5 s, for at least 1.2 s, never overlapping the next.
+- **Privacy:** members of the public appear in the videos. The original brief said no video, audio
+  or faces should go to third parties (this matters for any hosted version).
+- Claude cost per video: Sonnet ~ $0.06, Haiku ~ $0.003.
+
+## Status
+
+Working CLI. Next: a hosted website on Railway (upload ≤ 3 min video -> review/edit captions ->
+download burned-in video). Plan: `docs/WEBSITE_PLAN.md` (when written).

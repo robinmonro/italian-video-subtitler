@@ -1,0 +1,4 @@
+faster-whisper>=1.2
+Pillow>=10.0
+numpy
+mlx-lm; sys_platform == "darwin" and platform_machine == "arm64"
