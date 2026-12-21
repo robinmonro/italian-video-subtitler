@@ -54,10 +54,21 @@
   --spk-5: #00796b; /* teal */
   --spk-6: #ad1457; /* magenta */
 
-  /* Motion */
+  /* Motion (docs/FRONTEND_GUIDE.md §2 Motion). Enter/exit: ease-out; moving on screen:
+     ease-in-out; sheets/drawers: ease-drawer. Never ease-in. List transition properties. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); /* iOS-like sheet */
+  --ease: var(--ease-out); /* default for colour/hover and small state changes */
+  --dur-press: 120ms; /* :active press scale */
   --dur-fast: 120ms;
+  --dur-pop: 180ms; /* tooltips, popovers, small menus */
   --dur: 200ms;
-  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-sheet: 450ms; /* sheets/modals in; exit ~30 % faster */
+  --press-scale: 0.97; /* set to 1 on a control (e.g. a full-width row) to opt out */
+  /* 1 normally, 0 under reduced motion: multiply travel distances by it, e.g.
+     translate: 0 calc(100% * var(--motion)), so movement collapses to a fade. */
+  --motion: 1;
 
   /* Layout */
   --header-h: 52px;
@@ -82,17 +93,22 @@
   }
 }
 
+/* Reduced motion: reduce, don't zero. Movement and scaling go (press scale, travel distances via
+   --motion, smooth scrolling); opacity/colour changes stay but are capped at ~150 ms. Components
+   that animate transform/translate must gate it themselves with
+   @media (prefers-reduced-motion: no-preference) or use --motion; JS/WAAPI motion (Svelte
+   transitions, scrollIntoView) must check matchMedia('(prefers-reduced-motion: reduce)'). */
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --dur-fast: 0ms;
-    --dur: 0ms;
+    --dur-press: 0ms;
+    --dur-pop: 150ms;
+    --dur: 150ms;
+    --dur-sheet: 150ms;
+    --motion: 0; /* the press scale rule itself only applies under no-preference */
   }
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
 }
@@ -107,6 +123,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* No grey iOS tap flash: every control gets its own :active state below instead. */
+  -webkit-tap-highlight-color: transparent;
   /* Focus and scrolls land clear of the sticky header and, in the portrait editor, the sticky
      video (--sticky-h, set by Editor.svelte). WCAG 2.4.11. */
   scroll-padding-top: calc(var(--header-h) + var(--sticky-h, 0px) + var(--space-2));
@@ -132,6 +150,8 @@ h1,
 h2,
 h3 {
   line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
   margin: 0 0 var(--space-3);
 }
 h1 {
@@ -142,6 +162,12 @@ h2 {
 }
 p {
   margin: 0 0 var(--space-3);
+  text-wrap: pretty; /* progressive enhancement: no orphans where supported */
+}
+
+/* Time codes, counters, durations, percentages: digits don't jitter as they change. */
+.tnum {
+  font-variant-numeric: tabular-nums;
 }
 
 a {
@@ -163,9 +189,32 @@ textarea {
   color: inherit;
 }
 
+/* Focus ring: 2 px ring, 2 px gap, --focus (≥ 4.3:1 on bg/surface/surface-2 in both schemes).
+   Outlines follow border-radius; an ancestor with overflow: hidden can still clip the gap, so
+   such containers need padding or an inset ring (outline-offset: -2px) on their children. */
 :focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+/* Interaction base: every tappable control. :where() keeps specificity at zero so a component's
+   own rule always wins (e.g. touch-action: none on drag handles). */
+:where(button, summary, [role='button'], .btn) {
+  touch-action: manipulation; /* no double-tap-zoom delay */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none; /* no iOS long-press callout on controls */
+  transition: scale var(--dur-press) var(--ease-out);
+}
+:where(a) {
+  touch-action: manipulation;
+}
+/* Press feedback fires on press, not on release. Uses the individual `scale` property, which
+   composes with any `transform` a component already sets (e.g. translateX(-50%) centring). */
+@media (prefers-reduced-motion: no-preference) {
+  :where(button, summary, [role='button'], .btn):active:where(:not(:disabled, [aria-disabled='true'])) {
+    scale: var(--press-scale);
+  }
 }
 
 /* Controls */
@@ -182,10 +231,9 @@ textarea {
   background: var(--surface);
   cursor: pointer;
   text-decoration: none;
-  transition: background var(--dur-fast) var(--ease);
-}
-.btn:hover {
-  background: var(--surface-2);
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    scale var(--dur-press) var(--ease-out);
 }
 .btn:disabled {
   opacity: 0.5;
@@ -197,12 +245,20 @@ textarea {
   color: var(--accent-contrast);
   font-weight: 600;
 }
-.btn-primary:hover {
-  background: var(--accent);
-  filter: brightness(1.1);
-}
 .btn-block {
   width: 100%;
+  --press-scale: 0.985; /* a full-width bar shrinking 3 % looks like a jump; keep it subtle */
+}
+
+/* Hover only where a real pointer hovers (touch leaves hover "stuck" after a tap). */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:where(:not(:disabled, [aria-disabled='true'])) {
+    background: var(--surface-2);
+  }
+  .btn-primary:hover:where(:not(:disabled, [aria-disabled='true'])) {
+    background: var(--accent);
+    filter: brightness(1.1);
+  }
 }
 
 .field {

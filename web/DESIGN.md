@@ -55,7 +55,7 @@ Use the CSS custom properties; never hard-code colours, spacing, radii or durati
 | Type | `--font-ui` (system-ui), `--font-mono`, `--text-sm/md/lg/xl`, `--leading` | timecodes use tabular nums |
 | Colour | `--bg --surface --surface-2 --border --border-strong --text --text-muted --accent --accent-contrast --focus --ok --warn --danger` | light + dark via `prefers-color-scheme` |
 | Speakers | `--spk-1…6` | fixed: they match the burned caption outlines (`subtitler_core.py`). 1 = dark blue = Robin |
-| Motion | `--dur-fast` 120 ms, `--dur` 200 ms, `--ease` | the plan adds sheet/press curves |
+| Motion | `--ease-out` (default, = `--ease`), `--ease-in-out`, `--ease-drawer`; `--dur-press` 120, `--dur-fast` 120, `--dur-pop` 180, `--dur` 200, `--dur-sheet` 450 ms; `--press-scale` 0.97 (set 1 to opt out); `--motion` 1/0 | reduced motion: no press scale, `--motion: 0` (multiply travel by it), durations ≤ 150 ms; JS motion must check the media query |
 | Layout | `--header-h` 52 px, `--content-max` 1400 px; breakpoints 768 / 1200 px | |
 
 **Reserved colours.** Correction marks own green (added letters/words, the fix) and red (✗ on
@@ -73,7 +73,9 @@ caption text, or the marks lose meaning; UI status always carries an icon or tex
 | Editor | `views/Editor.svelte`, `VideoPane`, `CaptionOverlay`, `Transport`, `CaptionList`, `BlockEditor`, `Waveform`, `SpeakerPicker`, `SpeakersSheet`, `HistoryButtons`, `SaveStatus`, `UndoToast`, `ConflictDialog`, `ShortcutsDialog` | phone: sticky video + list; ≥ 768 px: two columns |
 | Export | `ExportSheet.svelte`, `views/Export.svelte` | bottom sheet (`<dialog>`), then render progress → Download / Share |
 
-Shared classes in `app.css`: `.btn`, `.btn-primary`, `.btn-block`, `.field`, `.muted`,
+Interaction base (P0.4, `app.css`): every `button`/`summary`/`[role=button]`/`.btn` gets press scale, `touch-action: manipulation`, no text selection; hover only under `(hover: hover) and (pointer: fine)`.
+
+Shared classes in `app.css`: `.tnum`, `.btn`, `.btn-primary`, `.btn-block`, `.field`, `.muted`,
 `.visually-hidden`, `.page`, `.page-narrow`, `.split`, `.sticky`.
 
 ## 5. Hard constraints
@@ -103,7 +105,7 @@ What makes the UI feel unfinished today (fixes are in the polish plan):
   bottom; header padding doesn't line up with the content edge.
 - Login/Name: form floats top-left with no context; Continue looks disabled until typing.
 - Empty state is a generic dashed box; card meta has a spacing glitch ("0:43 ·expires").
-- No motion: sheets and toasts appear instantly; reduced motion zeroes every transition.
+- No motion: sheets and toasts appear instantly. (Reduced motion now reduces instead of zeroing: P0.4.)
 - Straight quotes in copy ("Couldn't"); no `text-wrap: balance`.
 
 ## 7. Decision log
