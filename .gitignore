@@ -43,3 +43,5 @@ web/e2e-real/.media/
 web/test-results-real/
 web/playwright-report-real/
 web/.lighthouseci/
+web/screenshots/
+web/test-results-shots/

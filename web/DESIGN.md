@@ -1,0 +1,105 @@
+# DESIGN.md — Italian Subtitler web app
+
+Design context for anyone (human or AI) changing the UI in `web/`. Read this before touching a
+component; read `docs/FRONTEND_GUIDE.md` for the general craft rules and the working loop, and
+`docs/FRONTEND_POLISH_PLAN.md` for what is being changed next.
+**Keep this file current:** when you add a token, a component pattern or a decision, record it here.
+
+## 1. Product
+
+- **What it does:** a friend uploads a short video (≤ 3 min) of themselves speaking Italian
+  and/or English, waits ~1–2 min, fixes the auto captions (Italian + English, speakers, timing,
+  optional learner corrections), and downloads the video with captions burned in for Reels,
+  TikTok, Shorts or WhatsApp.
+- **Users:** a handful of friends, mostly Italian learners. Not designers, not editors. Phone first
+  (iPhone Safari), one-handed, often right after filming. Desktop is the occasional "tidy it up"
+  session, with keyboard shortcuts.
+- **The job in one line:** *get from raw clip to a shareable captioned video in a few minutes,
+  with captions they're proud of.*
+- **Register:** a tool, not a marketing site. No landing page, no hero copy. Moments with emotion:
+  first upload, "your captions are ready", "your video is ready".
+
+## 2. Personality and principles
+
+Proposed direction (see the plan, Phase 0; confirm or change, then delete this line):
+**"Quiet studio, Italian ink."** Calm, crafted, confident. A professional video tool's restraint
+(the video and the captions are the colour), with a little Italian editorial character in the
+wordmark and the key moments. Never kitsch: no flags, no tricolore stripes, no pizza emoji.
+
+Principles, in priority order:
+1. **The video is the hero.** Chrome recedes; the stage around the video is dark in both themes
+   so the burned-in caption preview reads as it will on Instagram.
+2. **What you see is what you burn.** The overlay matches the render (Poppins Bold, speaker
+   outline). Never restyle the overlay for UI reasons.
+3. **The playhead links everything.** Video, active caption, list position and timing controls
+   must feel like one object: tapping any of them moves the others, immediately.
+4. **One-thumb editing.** Primary actions within the bottom half on phones; ≥ 44 px targets.
+5. **Fast beats fancy.** Press feedback at once, no animation on frequent actions, budgets hold.
+6. **Forgiving.** Undo everywhere, autosave, nothing destructive without an undo window.
+
+## 3. Tokens (source of truth: `web/src/app.css`)
+
+Use the CSS custom properties; never hard-code colours, spacing, radii or durations in components.
+
+| Group | Tokens | Notes |
+|---|---|---|
+| Spacing | `--space-1…7` (4, 8, 12, 16, 24, 32, 48 px) | 4 px base |
+| Radii | `--radius-sm/md/lg/pill` (6, 10, 16, 999) | nested radii concentric |
+| Targets | `--target-min` 24 px, `--target` 44 px | E2E checks 44 px on phone |
+| Type | `--font-ui` (system-ui), `--font-mono`, `--text-sm/md/lg/xl`, `--leading` | timecodes use tabular nums |
+| Colour | `--bg --surface --surface-2 --border --border-strong --text --text-muted --accent --accent-contrast --focus --ok --warn --danger` | light + dark via `prefers-color-scheme` |
+| Speakers | `--spk-1…6` | fixed: they match the burned caption outlines (`subtitler_core.py`). 1 = dark blue = Robin |
+| Motion | `--dur-fast` 120 ms, `--dur` 200 ms, `--ease` | the plan adds sheet/press curves |
+| Layout | `--header-h` 52 px, `--content-max` 1400 px; breakpoints 768 / 1200 px | |
+
+**Reserved colours.** Correction marks own green (added letters/words, the fix) and red (✗ on
+wrong letters, struck words). Don't use the same green/red for generic UI success/error next to
+caption text, or the marks lose meaning; UI status always carries an icon or text as well.
+
+## 4. Components and patterns (current)
+
+| Area | Files | Pattern |
+|---|---|---|
+| Shell | `App.svelte`, `Header.svelte` | sticky header, name menu (`<details>`) |
+| Auth | `views/Login.svelte`, `views/Name.svelte` | single-field forms in `.page-narrow` |
+| Library | `views/Videos.svelte`, `Uploader.svelte` | upload button + video cards (thumb, status pill, expiry) |
+| Processing | `views/Processing.svelte` | stage list (done / current / pending / failed), retry |
+| Editor | `views/Editor.svelte`, `VideoPane`, `CaptionOverlay`, `Transport`, `CaptionList`, `BlockEditor`, `Waveform`, `SpeakerPicker`, `SpeakersSheet`, `HistoryButtons`, `SaveStatus`, `UndoToast`, `ConflictDialog`, `ShortcutsDialog` | phone: sticky video + list; ≥ 768 px: two columns |
+| Export | `ExportSheet.svelte`, `views/Export.svelte` | bottom sheet (`<dialog>`), then render progress → Download / Share |
+
+Shared classes in `app.css`: `.btn`, `.btn-primary`, `.btn-block`, `.field`, `.muted`,
+`.visually-hidden`, `.page`, `.page-narrow`, `.split`, `.sticky`.
+
+## 5. Hard constraints
+
+- **No UI or animation libraries** (plan §1: svelte, vite, typescript only). Use CSS, the Web
+  Animations API and `svelte/transition`, `svelte/animate`, `svelte/motion`.
+- **Budgets** (`npm run budgets`, CI): first-load JS ≤ 35 KB gz (≈ 30 now), editor chunk ≤ 40 KB
+  (≈ 27), CSS ≤ 10 KB per entry (≈ 3–4). Lighthouse mobile ≥ 95. Fonts: self-hosted woff2, Latin
+  subset; each new font must justify its bytes.
+- **CSP** `style-src 'self'; script-src 'self'`: no inline `<style>`/`style="…"` strings, no CDN
+  fonts or icons. Svelte `style:prop` directives are fine (CSSOM).
+- **Tests depend on:** `data-testid`s, accessible names ("Close editor", "Back to videos",
+  "Password", "Display name", "Continue"…), 44 px targets, axe (WCAG 2.2 AA, light + dark).
+  If you rename something, update `web/e2e/`.
+- **Overlay fidelity:** `CaptionOverlay` vs server preview ≤ 2 % pixel difference (E2E).
+
+## 6. Audit snapshot (2026-12-21, from `npm run shots`)
+
+What makes the UI feel unfinished today (fixes are in the polish plan):
+- No identity: plain text header, blank favicon (`data:,`), no `theme-color`, no home-screen icon.
+- Every control is the same bordered grey box; hierarchy comes only from size. Block editor is a
+  grid of boxes; error notice uses a side-stripe border (an "AI tell").
+- Unicode glyphs as icons (▾ ▸ ⋯ ⇤ ⇥ × ↓); the "⋯ More" icon wraps above its label on phones.
+- Phone editor: portrait video sits in a wide letterboxed frame (~40 % black bars); "Saved" and
+  Undo/Redo take a whole row; transport buttons are heavy.
+- Desktop editor: Speakers/Export float under the list; "Keyboard shortcuts" is cut off at the
+  bottom; header padding doesn't line up with the content edge.
+- Login/Name: form floats top-left with no context; Continue looks disabled until typing.
+- Empty state is a generic dashed box; card meta has a spacing glitch ("0:43 ·expires").
+- No motion: sheets and toasts appear instantly; reduced motion zeroes every transition.
+- Straight quotes in copy ("Couldn't"); no `text-wrap: balance`.
+
+## 7. Decision log
+
+- 2026-12-21: front-end craft guide + screenshot loop (`npm run shots`) added; polish plan written.

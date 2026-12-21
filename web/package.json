@@ -14,7 +14,8 @@
     "test:e2e": "playwright test",
     "test:e2e-real": "playwright test -c playwright.real.config.ts",
     "budgets": "node scripts/check-budgets.mjs",
-    "lighthouse": "node scripts/lighthouse.mjs"
+    "lighthouse": "node scripts/lighthouse.mjs",
+    "shots": "playwright test -c playwright.shots.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
