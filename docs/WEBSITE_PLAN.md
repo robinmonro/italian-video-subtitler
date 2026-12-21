@@ -133,7 +133,8 @@ Autosave sends a `PUT` with `If-Match: version`. A mismatch returns `409` with t
 - fastapi
 - uvicorn
 - pillow
-- anthropic (its httpx is reused for AssemblyAI and Railway)
+- anthropic
+- httpx (AssemblyAI, Railway, FX; anthropic 2.x uses its own httpx2)
 - argon2-cffi
 
 Not used: python-multipart (chunks are raw bodies), SQLAlchemy (stdlib sqlite3), itsdangerous (stdlib hmac), numpy, redis. Install pins with `--require-hashes`.
