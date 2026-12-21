@@ -18,6 +18,8 @@
   let video: HTMLVideoElement | undefined = $state();
   /** Picture rect inside the <video> box (object-fit: contain), in CSS px. */
   let pic = $state({ left: 0, top: 0, width: 0, height: 0, burnW: 0 });
+  /** The video's own size: the stage takes its aspect ratio (portrait until the metadata loads). */
+  let size = $state({ w: 9, h: 16 });
 
   const active = $derived(editor.activeIndex >= 0 ? editor.doc.blocks[editor.activeIndex] : null);
 
@@ -63,6 +65,7 @@
         player.duration = v.duration;
         editor.duration = v.duration;
       }
+      if (v.videoWidth && v.videoHeight) size = { w: v.videoWidth, h: v.videoHeight };
       measure();
     };
     const onPlay = () => (player.paused = false);
@@ -127,7 +130,13 @@
   });
 </script>
 
-<div class={["pane", { hidden: player.hidden, compact }]} id="video-pane" data-testid="video-pane">
+<div
+  class={['pane', { hidden: player.hidden, compact }]}
+  id="video-pane"
+  data-testid="video-pane"
+  style:--ar={`${size.w} / ${size.h}`}
+  style:--ar-n={size.w / size.h}
+>
   <div class="stage" data-testid="video-stage">
     <!-- svelte-ignore a11y_media_has_caption -->
     <video bind:this={video} {src} {poster} playsinline preload="metadata" class="video"></video>
@@ -146,10 +155,19 @@
 </div>
 
 <style>
+  /* The stage hugs the picture: its width comes from the height budget (--maxh) times the
+     aspect ratio, clamped to the column, so a portrait clip gets no letterbox frame. */
   .pane {
-    border-radius: var(--radius-md);
+    --maxh: 45svh; /* phone, browsing the list (svh: no resize while Safari's bars move) */
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+    border-radius: var(--radius-lg);
     overflow: hidden;
     background: var(--stage);
+  }
+  .pane.compact {
+    --maxh: 30svh; /* phone, a caption is open: room for its fields */
   }
   /* Kept in the DOM (playback continues), just not shown. */
   .pane.hidden {
@@ -161,22 +179,21 @@
   }
   .video {
     display: block;
-    width: 100%;
-    height: 42vh;
-    height: 42svh;
+    width: calc(var(--maxh) * var(--ar-n));
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: var(--ar);
     object-fit: contain;
     background: var(--stage);
   }
-  .compact .video {
-    height: 30vh;
-    height: 30svh;
-  }
+  /* Desktop: as tall as the window allows under the header, toolbar and transport. */
   @media (min-width: 768px) {
-    .video,
-    .compact .video {
-      height: auto;
-      max-height: calc(100vh - var(--header-h) - 10rem);
-      max-height: calc(100svh - var(--header-h) - 10rem);
+    .pane,
+    .pane.compact {
+      --maxh: max(
+        16rem,
+        calc(100svh - var(--header-h) - var(--ebar-h, 0px) - var(--transport-h, 3.25rem) - var(--space-3) - var(--space-7))
+      );
     }
   }
 </style>

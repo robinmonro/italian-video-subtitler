@@ -178,14 +178,10 @@ html {
   text-size-adjust: 100%;
   /* No grey iOS tap flash: every control gets its own :active state below instead. */
   -webkit-tap-highlight-color: transparent;
-  /* Focus and scrolls land clear of the sticky header and, in the portrait editor, the sticky
-     video (--sticky-h, set by Editor.svelte). WCAG 2.4.11. */
+  /* Focus and scrolls land clear of the sticky header and everything sticky below it
+     (--sticky-h, set by Editor.svelte: toolbar + video in portrait, toolbar alone ≥ 768 px).
+     WCAG 2.4.11. */
   scroll-padding-top: calc(var(--header-h) + var(--sticky-h, 0px) + var(--space-2));
-}
-@media (min-width: 768px) {
-  html {
-    scroll-padding-top: calc(var(--header-h) + var(--space-2));
-  }
 }
 
 body {
@@ -500,14 +496,16 @@ kbd {
   .page {
     padding: var(--space-5);
   }
-  /* Two columns: sticky video left, list right */
+  /* Two columns: sticky video left, list right. The video column is as wide as the stage
+     (its width comes from the window height × the clip's aspect, see VideoPane), so a portrait
+     clip stays narrow and the list gets the rest. */
   .split {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(18rem, auto) minmax(24rem, 1fr);
     align-items: start;
   }
   .split > .sticky {
     position: sticky;
-    top: calc(var(--header-h) + var(--space-4));
+    top: calc(var(--header-h) + var(--ebar-h, 0px) + var(--space-3));
   }
 }
 
@@ -516,6 +514,6 @@ kbd {
     padding: var(--space-6);
   }
   .split {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-6);
   }
 }

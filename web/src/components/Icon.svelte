@@ -32,6 +32,13 @@
     keyboard: {
       d: 'M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10',
     },
+    // Save states (editor toolbar): saved, saving (upload arrow), offline (struck through).
+    'cloud-check': { d: 'M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9zM9 14.5l2 2 4-4' },
+    'cloud-up': { d: 'M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9zM12 17v-5.5m-2.5 2.5 2.5-2.5 2.5 2.5' },
+    'cloud-off': { d: 'M17.5 19H9a7 7 0 0 1-5.2-11.7M9.4 5a7 7 0 0 1 6.3 5h1.8a4.5 4.5 0 0 1 3.3 7.5M3 3l18 18' },
+    speakers: {
+      d: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M16 3.2a4 4 0 0 1 0 7.6M22 21v-1a5 5 0 0 0-3.5-4.8',
+    },
   } satisfies Record<string, { d: string; fill?: boolean }>;
 
   export type IconName = keyof typeof ICONS;

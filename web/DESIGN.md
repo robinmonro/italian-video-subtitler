@@ -100,6 +100,15 @@ with `aria-pressed`/`aria-checked` or radio + label). `.chip` + `.chip-ok/-warn/
 (status chips always carry an icon or text). `kbd` styled for shortcut hints. Borders are for inputs.
 Status tints use `color-mix(in oklab, …)`: mixing in oklch interpolates hue and turns green/red blue.
 
+Editor shell (P2.1/P2.2/P2.6): toolbar `.ebar` sticky under the header: back · title (`h1`, from
+480 px) · save status · undo/redo · keyboard (desktop) · Speakers · Export (the only primary). Phone:
+icon-only back/Speakers. Editor sets `--ebar-h` and `--sticky-h` (everything sticky below the
+header; the html rule turns it into `scroll-padding-top`). Video stage hugs the picture: width =
+`--maxh` × aspect, `--maxh` 45svh browsing / 30svh block open on phones, window-derived on desktop.
+Desktop columns `minmax(18rem, auto) minmax(24rem, 1fr)`; the list scrolls with the page (follow
+mode relies on window scroll). Tooltips: `data-tip` + `data-kbd` inside `.ebar`, 400 ms first delay
+then instant, `<kbd>` chips, `aria-hidden` + `aria-keyshortcuts` on the control.
+
 Editor list + transport (P2.3/P2.4): list rows are quiet text (no boxes, no dividers); active row =
 `--accent-soft` tint + speaker-coloured chip ring, never a side stripe; hover on fine pointers only,
 press via `--pressed`, `--press-scale: 1`. Speaker chip 30 px, `.two` class for two initials. Rows
