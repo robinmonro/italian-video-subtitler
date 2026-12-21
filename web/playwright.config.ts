@@ -1,0 +1,30 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// E2E runs against the production bundle (`vite build` + `vite preview`) with the mock API,
+// so the real CSP header applies. Vite's dev server injects <style> tags, which a strict
+// `style-src 'self'` would block, so dev mode is not used here.
+const PORT = 4179;
+const BASE = `http://127.0.0.1:${PORT}`;
+
+export default defineConfig({
+  testDir: './e2e',
+  outputDir: './test-results',
+  fullyParallel: true,
+  retries: 0,
+  reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
+  use: {
+    baseURL: BASE,
+    trace: 'retain-on-failure',
+  },
+  projects: [
+    { name: 'iphone', use: { ...devices['iPhone 13'] } }, // WebKit
+    { name: 'pixel', use: { ...devices['Pixel 7'] } }, // Chromium
+  ],
+  webServer: {
+    command: `npx vite build && npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
+    env: { MOCK_API: '1' },
+    url: `${BASE}/`,
+    reuseExistingServer: false,
+    timeout: 120_000,
+  },
+});

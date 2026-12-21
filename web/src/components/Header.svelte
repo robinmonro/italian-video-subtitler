@@ -1,16 +1,52 @@
 <script lang="ts">
   import CostPill from './CostPill.svelte';
-  import { router } from '../lib/router.svelte';
+  import { session } from '../lib/session.svelte';
 
-  const authed = $derived(router.route.name !== 'login');
+  let menu = $state<HTMLDetailsElement>();
+  let busy = $state(false);
+
+  function close() {
+    if (menu) menu.open = false;
+  }
+
+  function onWindowClick(e: MouseEvent) {
+    if (menu?.open && !menu.contains(e.target as Node)) close();
+  }
+
+  function onKey(e: KeyboardEvent) {
+    if (e.key === 'Escape' && menu?.open) {
+      close();
+      menu.querySelector('summary')?.focus();
+    }
+  }
+
+  async function logout() {
+    busy = true;
+    close();
+    try {
+      await session.logout();
+    } finally {
+      busy = false;
+    }
+  }
 </script>
+
+<svelte:window onclick={onWindowClick} onkeydown={onKey} />
 
 <header class="bar">
   <a class="brand" href="#/videos">Italian Subtitler</a>
-  {#if authed}
+  {#if session.status === 'authed' && session.name}
     <div class="right">
       <CostPill />
-      <button class="btn name" type="button" aria-label="Name menu">Me ▾</button>
+      <details class="menu" bind:this={menu}>
+        <summary class="btn" aria-label="Account: {session.name}">
+          <span class="who">{session.name}</span> <span aria-hidden="true">▾</span>
+        </summary>
+        <div class="panel">
+          <a class="btn btn-block" href="#/name" onclick={close}>Change name</a>
+          <button class="btn btn-block" type="button" onclick={logout} disabled={busy}>Log out</button>
+        </div>
+      </details>
     </div>
   {/if}
 </header>
@@ -37,13 +73,43 @@
     min-height: var(--target);
     display: inline-flex;
     align-items: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .right {
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    min-width: 0;
   }
-  .name {
+  .menu {
+    position: relative;
+  }
+  .menu summary {
+    list-style: none;
     padding: 0 var(--space-3);
+    max-width: 9rem;
+  }
+  .menu summary::-webkit-details-marker {
+    display: none;
+  }
+  .who {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + var(--space-1));
+    display: grid;
+    gap: var(--space-2);
+    min-width: 11rem;
+    padding: var(--space-2);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
   }
 </style>

@@ -26,28 +26,50 @@ function parse(hash: string): Route | null {
   return null;
 }
 
+/** Returns a path to redirect to, or null to allow the route. */
+export type Guard = (route: Route, path: string) => string | null;
+
 class Router {
   route = $state<Route>({ name: 'videos' });
+  /** Current hash path, e.g. "/v/abc". */
+  path = $state('/videos');
+  #guard: Guard = () => null;
 
   constructor() {
     if (typeof window === 'undefined') return;
-    const sync = () => {
-      const r = parse(location.hash);
-      if (r) this.route = r;
-      else this.go('/videos', true);
-    };
-    window.addEventListener('hashchange', sync);
-    sync();
+    window.addEventListener('hashchange', () => this.#apply(location.hash));
+    this.#apply(location.hash);
+  }
+
+  #apply(hash: string) {
+    const r = parse(hash);
+    if (!r) return this.go('/videos', true);
+    const path = hash.replace(/^#/, '');
+    const redirect = this.#guard(r, path);
+    if (redirect && redirect !== path) return this.go(redirect, true);
+    this.route = r;
+    this.path = path;
+  }
+
+  /** Install the auth guard (see session.svelte.ts) and re-check the current route. */
+  setGuard(guard: Guard) {
+    this.#guard = guard;
+    this.recheck();
+  }
+
+  /** Re-run the guard, e.g. after signing in or out. */
+  recheck() {
+    if (typeof window !== 'undefined') this.#apply(location.hash);
   }
 
   /** Navigate to a path such as "/v/abc". `replace` avoids a history entry. */
   go(path: string, replace = false) {
     const hash = `#${path}`;
-    if (location.hash === hash) return;
     if (replace) {
       history.replaceState(null, '', hash);
-      const r = parse(hash);
-      if (r) this.route = r;
+      this.#apply(hash);
+    } else if (location.hash === hash) {
+      this.#apply(hash);
     } else location.hash = hash;
   }
 }

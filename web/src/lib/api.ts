@@ -26,6 +26,14 @@ export interface RequestOptions {
 
 const BASE = '/api';
 
+// Called on any 401. The session store replaces this so it can mark itself signed out.
+let onUnauthorized: () => void = () => {
+  if (router.route.name !== 'login') router.go('/login');
+};
+export function setUnauthorizedHandler(fn: () => void) {
+  onUnauthorized = fn;
+}
+
 async function toError(res: Response): Promise<ApiError> {
   let code = `http_${res.status}`;
   let message = res.statusText || 'Request failed';
@@ -79,7 +87,7 @@ export async function request<T = unknown>(
   }
 
   if (res.status === 401) {
-    if (router.route.name !== 'login') router.go('/login');
+    onUnauthorized();
     throw await toError(res);
   }
   if (!res.ok) throw await toError(res);

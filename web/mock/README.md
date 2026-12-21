@@ -1,7 +1,14 @@
 # Mock API
 
-Placeholder. The mock API used for frontend development (F1–F15) will live here, so the SPA
-can be built and tested without the FastAPI backend running. No code yet.
+In-memory stand-in for the FastAPI backend so the SPA can be developed and E2E-tested alone.
+Enabled only when `MOCK_API=1` (see `plugin.ts`, registered in `vite.config.ts`).
 
-When it exists, `npm run dev` will be able to serve `/api/*` from these mocks instead of
-proxying to `http://127.0.0.1:8000`.
+- `npm run dev:mock` — Vite dev server + mock (no CSP header: Vite's dev client injects `<style>`).
+- `npm run preview:mock` — production build served with the §5 CSP + mock (what Playwright uses).
+
+Behaviour: password `test` (`MOCK_PASSWORD`); sessions in memory, keyed by a plain `mock_sid`
+cookie; 5 login attempts/min per session → 429; non-GET needs `X-Req: 1`.
+`/api/costs` percentage: `?pct=80` or `MOCK_COST_PCT`; cap `MOCK_CAP_AUD` (default 50).
+
+Adding endpoints: create `routes/<area>.ts` with `export default [...] satisfies Route[]`
+(see `types.ts`), then add it to `routes/index.ts` (import with the `.ts` extension).
