@@ -100,6 +100,15 @@ with `aria-pressed`/`aria-checked` or radio + label). `.chip` + `.chip-ok/-warn/
 (status chips always carry an icon or text). `kbd` styled for shortcut hints. Borders are for inputs.
 Status tints use `color-mix(in oklab, …)`: mixing in oklch interpolates hue and turns green/red blue.
 
+Editor list + transport (P2.3/P2.4): list rows are quiet text (no boxes, no dividers); active row =
+`--accent-soft` tint + speaker-coloured chip ring, never a side stripe; hover on fine pointers only,
+press via `--pressed`, `--press-scale: 1`. Speaker chip 30 px, `.two` class for two initials. Rows
+animate only on structural edits (translate-only FLIP; `svelte/animate` flip scales rows whose
+height changes). Scrubber = invisible native range (keyboard, screen readers, tests) + drawn track
+with a pointer-capture wrapper (`data-scrubber`) for tap-to-seek on iOS. Floating pill: opaque
+`--surface-3` + `--shadow-2` (light), `--surface-2` + inset top highlight (dark). Speaker colours as
+UI accents in dark mode: `color-mix(in oklab, var(--spk) 55%, var(--text))`.
+
 Shared classes in `app.css`: `.tnum`, `.btn`, `.btn-primary`, `.btn-block`, `.field`, `.muted`,
 `.visually-hidden`, `.page`, `.page-narrow`, `.split`, `.sticky`.
 
@@ -136,5 +145,6 @@ What makes the UI feel unfinished today (fixes are in the polish plan):
 
 - 2026-12-21: front-end craft guide + screenshot loop (`npm run shots`) added; polish plan written.
 - 2026-12-21: P0.3 icon set, P0.4 interaction base layer, P0.2 OKLCH tokens, P0.5 control variants.
+- 2026-12-21: correction-mark layout in the overlay/burn stays as is (fix above the struck word, may wrap to its own line); don't restyle it for the UI.
 - 2026-12-21: direction Quiet Studio; no Italian theming; system UI + Schibsted Grotesk display; one render-ready celebration.
 - 2026-12-21: P0.2 tokens rebuilt in OKLCH (slate neutrals at hue 265, accent = spk-1 ink blue, dark mode raised by lightness, `--stage` dark in both themes); sheets/dialogs/menus moved to `--surface-3`; type scale + display-face token; theme-color metas.
