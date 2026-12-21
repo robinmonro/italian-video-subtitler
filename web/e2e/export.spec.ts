@@ -107,7 +107,7 @@ test('Italian + 9:16 sends the right body; render completes and downloads', asyn
 
   const download = page.getByTestId('download');
   await expect(download).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText('Your video is ready.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your video is ready' })).toBeVisible();
   const href = await download.getAttribute('href');
   expect(href).toMatch(/^\/api\/renders\/[\w-]+\/download$/);
   const res = await page.request.get(href!);
@@ -146,7 +146,7 @@ test('a failed render offers Try again', async ({ page }) => {
   await openEditor(page);
   const sheet = await openSheet(page);
   await sheet.getByRole('button', { name: 'Render' }).click();
-  await expect(page.getByRole('alert')).toContainText("render didn't work", { timeout: 10_000 });
+  await expect(page.getByRole('alert')).toContainText('render didn’t work', { timeout: 10_000 });
   await page.unroute('**/api/projects/*/renders');
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByTestId('download')).toBeVisible({ timeout: 10_000 });

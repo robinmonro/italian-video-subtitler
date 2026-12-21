@@ -94,7 +94,7 @@ test('a processing failure shows the error, Back to videos and Retry', async ({ 
   await uploadShort(page);
   const alert = page.getByRole('alert');
   await expect(alert).toContainText("transcription service didn't respond", { timeout: 10_000 });
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText("Couldn't process this video");
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Couldn’t process this video');
   await expect(page.locator('[data-state=failed]')).toContainText('Transcribing');
   await expect(page.getByRole('link', { name: 'Back to videos' })).toBeVisible();
   expect(await smallTargets(page)).toEqual([]);
