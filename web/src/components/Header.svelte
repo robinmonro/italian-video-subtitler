@@ -108,9 +108,9 @@
     gap: var(--space-2);
     min-width: 11rem;
     padding: var(--space-2);
-    background: var(--bg);
-    border: 1px solid var(--border);
+    background: var(--surface-3);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-md);
-    box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+    box-shadow: var(--shadow-2);
   }
 </style>

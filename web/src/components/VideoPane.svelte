@@ -149,7 +149,7 @@
   .pane {
     border-radius: var(--radius-md);
     overflow: hidden;
-    background: #000;
+    background: var(--stage);
   }
   /* Kept in the DOM (playback continues), just not shown. */
   .pane.hidden {
@@ -165,7 +165,7 @@
     height: 42vh;
     height: 42svh;
     object-fit: contain;
-    background: #000;
+    background: var(--stage);
   }
   .compact .video {
     height: 30vh;

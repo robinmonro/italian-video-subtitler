@@ -25,26 +25,53 @@
   --font-ui: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
     Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Display face: wordmark + the 3–4 big moment headings only (font file lands in P1.1; until
+     then the system face stands in). */
+  --font-display: 'Schibsted Grotesk', var(--font-ui);
+  --text-xs: 0.75rem;
   --text-sm: 0.875rem;
-  --text-md: 1rem;
+  --text-md: 1rem; /* inputs never below this: iOS zooms on focus under 16 px */
   --text-lg: 1.25rem;
-  --text-xl: 1.5rem;
+  --text-xl: 1.75rem;
+  --text-2xl: 2.25rem;
   --leading: 1.45;
+  --leading-tight: 1.15;
 
-  /* Colours: light */
-  --bg: #ffffff;
-  --surface: #f4f4f6;
-  --surface-2: #e9e9ee;
-  --border: #d4d4db; /* decorative (cards, dividers) */
-  --border-strong: #7c7c88; /* form fields: ≥ 3:1 on bg and surface (WCAG 1.4.11) */
-  --text: #16161a;
-  --text-muted: #5b5b66;
-  --accent: #142d78;
-  --accent-contrast: #ffffff;
-  --focus: #1a5cff;
-  --ok: #1a7337; /* ≥ 4.5:1 on bg, surface and surface-2 */
-  --warn: #9e5400;
-  --danger: #b3261e;
+  /* Colours: light. "Quiet Studio": OKLCH neutrals tinted toward the ink-blue accent
+     (hue 265, chroma ≤ 0.015); hierarchy by lightness steps, not borders. Contrast table:
+     web/DESIGN.md §3. Keep --accent/--text/--text-muted plain colour literals (no var() or
+     color-mix()): Waveform reads them into canvas. The build lowers oklch() to hex + lab(). */
+  --bg: oklch(0.99 0.003 265);
+  --surface: oklch(0.966 0.006 265); /* quiet fills: buttons, rows, wells */
+  --surface-2: oklch(0.935 0.009 265); /* hover / selected fill, tracks */
+  --surface-3: oklch(1 0 0); /* raised: sheets, dialogs, menus (lifted by --shadow-2) */
+  --border-subtle: oklch(0.925 0.007 265); /* hairlines inside a surface */
+  --border: oklch(0.885 0.01 265); /* decorative (cards, dividers) */
+  --border-strong: oklch(0.6 0.02 265); /* form fields: ≥ 3:1 on every surface (WCAG 1.4.11) */
+  --text: oklch(0.22 0.02 265);
+  --text-muted: oklch(0.47 0.02 265); /* secondary: ≥ 4.5:1 on every surface */
+  --text-subtle: oklch(0.53 0.018 265); /* tertiary, non-essential only: ≥ 4.5:1 on bg/surface */
+  --accent: oklch(0.331 0.132 265.4); /* = --spk-1 (#142d78): brand matches the caption outline */
+  --accent-hover: oklch(0.4 0.14 265);
+  --accent-contrast: oklch(1 0 0);
+  --accent-soft: color-mix(in oklch, var(--accent) 9%, var(--bg)); /* selected/active rows */
+  --focus: oklch(0.55 0.2 263);
+  --ok: oklch(0.49 0.12 150); /* ≥ 4.5:1 on bg, surface and surface-2 */
+  --warn: oklch(0.52 0.12 58);
+  --danger: oklch(0.5 0.175 29);
+  --on-status: var(--bg); /* text/icons on solid --ok / --danger fills */
+  --on-speaker: oklch(1 0 0); /* initials on speaker chips (speaker colours keep ≥ 4.5:1 with white) */
+  /* State layers: paint over any surface (background-image or a second background). */
+  --hover: color-mix(in oklch, var(--text) 5%, transparent);
+  --pressed: color-mix(in oklch, var(--text) 9%, transparent);
+  /* Video stage: the same dark, slightly blue near-black in both themes (the burned captions are
+     previewed as they will look on a phone feed). */
+  --stage: oklch(0.17 0.012 265);
+  --on-stage: oklch(0.96 0.005 265);
+  --scrim: oklch(0.17 0.02 265 / 0.42); /* dialog/sheet backdrop */
+  /* Elevation: two layers, tight contact + soft ambient, tinted toward the hue. */
+  --shadow-1: 0 1px 2px oklch(0.25 0.04 265 / 0.08), 0 2px 8px oklch(0.25 0.04 265 / 0.06);
+  --shadow-2: 0 2px 4px oklch(0.25 0.04 265 / 0.08), 0 12px 32px oklch(0.25 0.04 265 / 0.16);
 
   /* Speaker palette (matches the burned-in caption outlines) */
   --spk-1: #142d78; /* dark blue */
@@ -77,19 +104,32 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #111114;
-    --surface: #1b1b20;
-    --surface-2: #26262d;
-    --border: #3a3a44;
-    --border-strong: #71717e;
-    --text: #ececf1;
-    --text-muted: #a3a3b0;
-    --accent: #8fa8ff;
-    --accent-contrast: #0b0b0e;
-    --focus: #8fa8ff;
-    --ok: #5cc98a;
-    --warn: #f0a24a;
-    --danger: #ff8a80;
+    /* Its own design, not an inversion: elevation by lightness (bg < surface < surface-3),
+       lower-chroma accent, no pure black under text. */
+    --bg: oklch(0.195 0.01 265);
+    --surface: oklch(0.23 0.012 265);
+    --surface-2: oklch(0.27 0.014 265);
+    --surface-3: oklch(0.25 0.013 265);
+    --border-subtle: oklch(0.265 0.012 265);
+    --border: oklch(0.315 0.014 265);
+    --border-strong: oklch(0.57 0.02 265);
+    --text: oklch(0.95 0.005 265);
+    --text-muted: oklch(0.75 0.015 265);
+    --text-subtle: oklch(0.66 0.015 265);
+    --accent: oklch(0.7 0.095 265);
+    --accent-hover: oklch(0.76 0.09 265);
+    --accent-contrast: oklch(0.18 0.03 265);
+    --accent-soft: color-mix(in oklch, var(--accent) 14%, var(--bg));
+    --focus: oklch(0.74 0.12 263);
+    --ok: oklch(0.76 0.13 152);
+    --warn: oklch(0.79 0.13 68);
+    --danger: oklch(0.72 0.15 27);
+    --hover: color-mix(in oklch, var(--text) 6%, transparent);
+    --pressed: color-mix(in oklch, var(--text) 10%, transparent);
+    --stage: oklch(0.14 0.012 265); /* a step darker than bg so the stage still reads as a stage */
+    --scrim: oklch(0.08 0.01 265 / 0.6);
+    --shadow-1: 0 1px 2px oklch(0 0 0 / 0.3);
+    --shadow-2: 0 2px 4px oklch(0 0 0 / 0.25), 0 12px 32px oklch(0 0 0 / 0.35);
   }
 }
 
@@ -149,16 +189,20 @@ body {
 h1,
 h2,
 h3 {
-  line-height: 1.2;
+  line-height: var(--leading-tight);
   letter-spacing: -0.01em;
   text-wrap: balance;
   margin: 0 0 var(--space-3);
 }
 h1 {
+  font-family: var(--font-display);
   font-size: var(--text-xl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
 h2 {
   font-size: var(--text-lg);
+  font-weight: 600;
 }
 p {
   margin: 0 0 var(--space-3);
@@ -256,8 +300,8 @@ textarea {
     background: var(--surface-2);
   }
   .btn-primary:hover:where(:not(:disabled, [aria-disabled='true'])) {
-    background: var(--accent);
-    filter: brightness(1.1);
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
   }
 }
 

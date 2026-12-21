@@ -206,12 +206,12 @@
   .done .dot {
     background: var(--ok);
     border-color: var(--ok);
-    color: #fff;
+    color: var(--on-status);
   }
   .failed .dot {
     background: var(--danger);
     border-color: var(--danger);
-    color: #fff;
+    color: var(--on-status);
   }
   .current .dot {
     border-color: var(--accent);

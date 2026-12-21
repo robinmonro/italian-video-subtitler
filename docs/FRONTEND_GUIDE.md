@@ -30,7 +30,7 @@ plan. Polished results come from a tight **plan → build → look → critique 
    → P3 (nit). Ask: does the eye land on the most important thing first? Is anything there that
    encodes no information? (Anthropic: "remove one accessory" before finishing.)
 6. **Fix and re-shoot.** Expect 2–3 rounds; fonts, spacing and alignment always need refinement.
-7. **Gate.** `npm run check && npm run test:unit && npm run build && npm run budgets && npm run test:e2e`
+7. **Gate.** After colour changes run `npm run contrast` (0 failing pairs). Then `npm run check && npm run test:unit && npm run build && npm run budgets && npm run test:e2e`
    (axe runs in E2E). Update `web/DESIGN.md` if you added a token or a component pattern.
 
 Rules for the loop: change one thing per round so you can see what helped; compare light and

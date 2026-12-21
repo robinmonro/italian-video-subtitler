@@ -211,7 +211,7 @@
       class="speaker-chip"
       type="button"
       bind:this={chipBtn}
-      style:background={speaker?.color ?? '#555'}
+      style:background={speaker?.color ?? 'var(--text-muted)'}
       aria-label="Speaker: {speaker ? speaker.name || speaker.id : 'none'}. Change speaker"
       aria-haspopup="dialog"
       data-testid="speaker-chip"
@@ -326,7 +326,7 @@
     height: var(--target);
     border: 0;
     border-radius: var(--radius-pill);
-    color: #fff;
+    color: var(--on-speaker);
     font-weight: 700;
     cursor: pointer;
   }
@@ -414,10 +414,10 @@
     display: grid;
     gap: var(--space-2);
     padding: var(--space-2);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-md);
-    background: var(--bg);
-    box-shadow: 0 6px 20px rgb(0 0 0 / 0.2);
+    background: var(--surface-3);
+    box-shadow: var(--shadow-2);
   }
   .menu .btn {
     justify-content: flex-start;

@@ -123,7 +123,6 @@
   .upload.disabled {
     opacity: 0.5;
     cursor: not-allowed;
-    filter: none;
   }
   .note {
     margin: var(--space-2) 0 0;

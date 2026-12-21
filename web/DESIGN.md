@@ -52,11 +52,26 @@ Use the CSS custom properties; never hard-code colours, spacing, radii or durati
 | Spacing | `--space-1…7` (4, 8, 12, 16, 24, 32, 48 px) | 4 px base |
 | Radii | `--radius-sm/md/lg/pill` (6, 10, 16, 999) | nested radii concentric |
 | Targets | `--target-min` 24 px, `--target` 44 px | E2E checks 44 px on phone |
-| Type | `--font-ui` (system-ui), `--font-mono`, `--text-sm/md/lg/xl`, `--leading` | timecodes use tabular nums |
-| Colour | `--bg --surface --surface-2 --border --border-strong --text --text-muted --accent --accent-contrast --focus --ok --warn --danger` | light + dark via `prefers-color-scheme` |
+| Type | `--font-ui` (system-ui), `--font-display` (Schibsted Grotesk → system fallback until P1.1), `--font-mono`; `--text-xs/sm/md/lg/xl/2xl` (12, 14, 16, 20, 28, 36 px); `--leading` 1.45, `--leading-tight` 1.15 | h1 = display face, `--text-xl`, 650, −0.02 em; h2 = `--text-lg`, 600. Inputs never < 16 px (iOS zoom). Timecodes use tabular nums |
+| Surfaces | `--bg` < `--surface` (quiet fills) < `--surface-2` (hover/selected fill, tracks); `--surface-3` (sheets, dialogs, menus) | OKLCH, hue 265, chroma ≤ 0.015: neutrals tinted toward the ink-blue accent. Light: surface-3 is white + `--shadow-2`; dark: elevation by lightness (bg 0.195 → surface 0.23 → surface-3 0.25 → surface-2 0.27) |
+| Text | `--text`, `--text-muted` (secondary, ≥ 4.5:1 on every surface), `--text-subtle` (tertiary, non-essential only, ≥ 4.5:1 on bg/surface/surface-3) | hierarchy by lightness steps, not borders |
+| Borders | `--border-subtle` (hairlines inside a surface), `--border` (cards, dividers), `--border-strong` (form fields, ≥ 3:1 on every surface) | borders only where a boundary carries meaning |
+| Accent | `--accent` (light = `--spk-1` #142d78 exactly; dark = `oklch(0.7 0.095 265)`, a lighter low-chroma ink blue), `--accent-hover`, `--accent-contrast`, `--accent-soft` (color-mix tint for the active/selected row), `--focus` | one accent, used sparingly: one filled primary per view |
+| Status | `--ok --warn --danger` (≥ 4.5:1 as text on bg/surface/surface-2), `--on-status` (text/icons on solid ok/danger fills) | never next to captions as green/red UI; always with icon or text |
+| States | `--hover`, `--pressed` (color-mix of `--text` into transparent, 5/9 % light, 6/10 % dark) | paint over any surface |
+| Stage | `--stage` (blue-tinted near-black behind the video in both themes; a step darker than bg in dark), `--on-stage`, `--scrim` (dialog/sheet backdrop) | the video is the hero |
+| Elevation | `--shadow-1` (contact: switch knobs, small chips), `--shadow-2` (menus, toasts, floating pills) | two layers (contact + ambient) tinted toward hue 265 in light; dark uses darker, fewer shadows |
+| Other | `--on-speaker` (initials on speaker chips) | |
 | Speakers | `--spk-1…6` | fixed: they match the burned caption outlines (`subtitler_core.py`). 1 = dark blue = Robin |
 | Motion | `--ease-out` (default, = `--ease`), `--ease-in-out`, `--ease-drawer`; `--dur-press` 120, `--dur-fast` 120, `--dur-pop` 180, `--dur` 200, `--dur-sheet` 450 ms; `--press-scale` 0.97 (set 1 to opt out); `--motion` 1/0 | reduced motion: no press scale, `--motion: 0` (multiply travel by it), durations ≤ 150 ms; JS motion must check the media query |
 | Layout | `--header-h` 52 px, `--content-max` 1400 px; breakpoints 768 / 1200 px | |
+
+Contrast (computed from the OKLCH values in P0.2, both schemes): text 13.0–17.3:1,
+text-muted ≥ 5.6:1, text-subtle ≥ 4.8:1, border-strong ≥ 3.26:1, focus ≥ 4.1:1 on every surface,
+accent-contrast on accent 12.5:1 light / 7.0:1 dark, links (accent on bg) 12.2:1 / 6.8:1. Waveform
+reads `--accent/--text/--text-muted` into canvas: keep them plain colour literals (no `var()` or
+`color-mix()`). The build lowers `oklch()` to hex + `lab()`. `<meta name="theme-color">` per
+scheme in `index.html` matches `--bg` (#fbfcfe / #13151a).
 
 **Reserved colours.** Correction marks own green (added letters/words, the fix) and red (✗ on
 wrong letters, struck words). Don't use the same green/red for generic UI success/error next to
@@ -114,3 +129,4 @@ What makes the UI feel unfinished today (fixes are in the polish plan):
 - 2026-12-21: front-end craft guide + screenshot loop (`npm run shots`) added; polish plan written.
 - 2026-12-21: P0.3 icon set, P0.4 interaction base layer.
 - 2026-12-21: direction Quiet Studio; no Italian theming; system UI + Schibsted Grotesk display; one render-ready celebration.
+- 2026-12-21: P0.2 tokens rebuilt in OKLCH (slate neutrals at hue 265, accent = spk-1 ink blue, dark mode raised by lightness, `--stage` dark in both themes); sheets/dialogs/menus moved to `--surface-3`; type scale + display-face token; theme-color metas.

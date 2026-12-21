@@ -91,7 +91,7 @@
     border-radius: var(--radius-md);
     background: var(--text);
     color: var(--bg);
-    box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+    box-shadow: var(--shadow-2);
   }
   .msg {
     flex: 1;

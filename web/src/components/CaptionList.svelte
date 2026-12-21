@@ -202,7 +202,7 @@
         />
       {:else}
         <button class="row" type="button" onclick={() => pick(b.id)}>
-          <span class="chip" style:background={speakerOf(b.speaker)?.color ?? '#555'} aria-hidden="true"
+          <span class="chip" style:background={speakerOf(b.speaker)?.color ?? 'var(--text-muted)'} aria-hidden="true"
             >{initials(speakerOf(b.speaker))}</span
           >
           <span class="visually-hidden">{speakerName(b.speaker)},</span>
@@ -237,7 +237,7 @@
   }
   .block.active {
     border-left-color: var(--accent);
-    background: var(--surface);
+    background: var(--accent-soft);
   }
   .block.open {
     border-left-color: transparent;
@@ -264,7 +264,7 @@
     width: 28px;
     height: 28px;
     border-radius: var(--radius-pill);
-    color: #fff;
+    color: var(--on-speaker);
     font-weight: 700;
     font-size: var(--text-sm);
   }
@@ -311,7 +311,7 @@
     bottom: calc(max(var(--space-4), env(safe-area-inset-bottom)) + var(--target) + var(--space-3));
     transform: translateX(-50%);
     border-radius: var(--radius-pill);
-    box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+    box-shadow: var(--shadow-2);
   }
   @media (min-width: 768px) {
     .jump {

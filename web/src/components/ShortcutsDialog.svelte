@@ -51,12 +51,12 @@
     padding: var(--space-5);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    background: var(--bg);
+    background: var(--surface-3);
     color: var(--text);
     overflow-y: auto;
   }
   .keys::backdrop {
-    background: rgb(0 0 0 / 0.5);
+    background: var(--scrim);
   }
   .head {
     display: flex;

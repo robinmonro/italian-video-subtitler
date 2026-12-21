@@ -324,13 +324,13 @@
     border: 1px solid var(--border);
     border-bottom: 0;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    background: var(--bg);
+    background: var(--surface-3);
     color: var(--text);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
   .sheet::backdrop {
-    background: rgb(0 0 0 / 0.45);
+    background: var(--scrim);
   }
   .inner {
     display: grid;
@@ -473,7 +473,7 @@
     height: 20px;
     border-radius: 50%;
     background: var(--bg);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+    box-shadow: var(--shadow-1);
   }
   @media (prefers-reduced-motion: no-preference) {
     .switch::after {

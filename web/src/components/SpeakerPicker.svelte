@@ -142,13 +142,13 @@
     border: 1px solid var(--border);
     border-bottom: 0;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    background: var(--bg);
+    background: var(--surface-3);
     color: var(--text);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
   .sheet::backdrop {
-    background: rgb(0 0 0 / 0.45);
+    background: var(--scrim);
   }
   .inner {
     display: grid;
@@ -191,7 +191,7 @@
     width: 32px;
     height: 32px;
     border-radius: var(--radius-pill);
-    color: #fff;
+    color: var(--on-speaker);
     font-weight: 700;
     font-size: var(--text-sm);
   }

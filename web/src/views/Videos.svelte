@@ -228,10 +228,10 @@
     z-index: 5;
     min-width: 10rem;
     padding: var(--space-2);
-    background: var(--bg);
-    border: 1px solid var(--border);
+    background: var(--surface-3);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-md);
-    box-shadow: 0 6px 24px rgb(0 0 0 / 0.15);
+    box-shadow: var(--shadow-2);
   }
   .danger {
     color: var(--danger);
@@ -251,7 +251,7 @@
   .btn-danger {
     background: var(--danger);
     border-color: var(--danger);
-    color: #fff;
+    color: var(--on-status);
     font-weight: 600;
   }
   @media (min-width: 768px) {
