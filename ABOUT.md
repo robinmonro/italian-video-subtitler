@@ -55,11 +55,12 @@ No speaker + empty IT = plain white note for viewers. Full spec: `SUBS_HEADER` i
 | `stitch.py` | Extra: join clips, scaled/padded to 1080x1920 at 30 fps, loudness-levelled to -16 LUFS |
 | `fonts/` | Poppins Bold + OFL licence |
 | `requirements.txt` | faster-whisper, Pillow, numpy, mlx-lm (Apple Silicon only) |
-| `app/` | **Web backend** (FastAPI, one process): `main.py` app factory + security headers + SPA mount, `config.py` env settings + price table, `db.py` SQLite (WAL) + migrations, `janitor.py` 24 h purge, `auth.py` password/session/CSRF, `ratelimit.py`, `media.py` ffprobe/ffmpeg (validate, proxy, audio, peaks), `asr.py` AssemblyAI, `translate.py` Claude, `captions.py` doc validation, `costs.py` ledger + cap + Railway/FX, `render.py` burn for the web, `jobs.py` job runner |
+| `app/` | **Web backend** (FastAPI, one process): `main.py` app factory + security headers + SPA mount, `config.py` env settings + price table, `db.py` SQLite (WAL) + migrations, `janitor.py` 24 h purge, `auth.py` password/session/CSRF, `ratelimit.py`, `media.py` ffprobe/ffmpeg (validate, proxy, audio, peaks), `asr.py` AssemblyAI, `translate.py` Claude, `captions.py` doc validation, `costs.py` ledger + cap + Railway/FX, `render.py` burn for the web, `jobs.py` job runner + provider factories + retry, `fakes.py` offline AssemblyAI/Claude for `FAKE_PROVIDERS=1` |
 | `app/api/` | `/api` routers (all get the CSRF check via `__init__.py`): auth, projects + uploads, captions, renders, costs |
 | `web/` | **Web frontend**: Svelte 5 + Vite + TS SPA (`src/views`, `src/components`, `src/lib`: router, api, editor store, markup port), `mock/` mock API for dev/E2E (`MOCK_API=1`), `e2e/` Playwright (iPhone/WebKit + Pixel/Chromium) |
 | `tests/` | `test_core.py` (CLI core + golden PNGs), `test_markup_cases.py` + `fixtures/markup_cases.json` (shared IT markup cases for Python and TS), `web/` backend API tests |
 | `scripts/hash_password.py` | Make `APP_PASSWORD_HASH` for the shared site password |
+| `scripts/dev_server.sh` | Local uvicorn with `FAKE_PROVIDERS=1`, temp `DATA_DIR`, password `devpassword` (refuses on Railway) |
 | `Dockerfile`, `docker-entrypoint.sh`, `railway.json`, `requirements-web.txt`, `requirements-dev.txt` | Railway image (builds `web/`, runs uvicorn as uid 1000 on the `/data` volume) |
 | `.github/` | CI (ruff, pytest, svelte-check, vitest, build, Docker + healthz), CodeQL, Dependabot |
 | `docs/archive/` | Superseded: `HANDOFF.md` (original brief), `RESEARCH_BRIEF.xml` + `RESEARCH_FINDINGS.md` (Dec 2026 benchmarks/ideas, mostly unbuilt) |

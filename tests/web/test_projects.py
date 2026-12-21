@@ -2,12 +2,13 @@
 
 import contextlib
 import dataclasses
+import json
 
 import pytest
 from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 
-from app import db
+from app import db, jobs
 from app.api import projects
 from app.config import load_settings
 from app.main import create_app
@@ -201,7 +202,8 @@ def test_list_projects_newest_first(client):
     assert items[1]["thumbnail"] == f"/api/projects/{a['project_id']}/poster.jpg"
     assert items[0]["thumbnail"] is None
     assert set(items[0]) == {
-        "id", "title", "status", "created_at", "expires_at", "duration", "thumbnail"
+        "id", "title", "status", "error", "retryable", "created_at", "expires_at",
+        "duration", "thumbnail",
     }
 
 
@@ -281,3 +283,124 @@ def test_upload_refused_at_budget_cap(client, monkeypatch):
     assert r.status_code == 402
     assert r.json() == {"error": "budget_reached"}
     assert db.connect().execute("SELECT COUNT(*) FROM projects").fetchone()[0] == 0
+
+
+# --- title + retry ----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("name", "title"),
+    [
+        ("Holiday in Rome.MOV", "Holiday in Rome"),
+        ("../../etc/pass\x00wd.mp4", ".. .. etc pass wd"),
+        ("a\tb\nc.tar.gz", "a b c.tar"),
+        ("no extension", "no extension"),
+        (".hidden", ".hidden"),
+        ("x" * 200 + ".mp4", "x" * 80),
+        (None, ""),
+    ],
+)
+def test_upload_name_becomes_title(client, name, title):
+    assert projects.clean_title(name) == title
+    body = {"size": 10, "type": "video/mp4", **({"name": name} if name is not None else {})}
+    r = client.post("/api/uploads", json=body, headers=XREQ)
+    assert r.status_code == 201
+    pid = r.json()["project_id"]
+    assert client.get(f"/api/projects/{pid}").json()["title"] == title
+    listed = {p["id"]: p for p in client.get("/api/projects").json()["projects"]}
+    assert listed[pid]["title"] == title
+
+
+def _failed(client, kind, error, status="failed", params=None, duration=10.0):
+    pid = upload_all(client)["project_id"]
+    with db.tx() as conn:
+        conn.execute("DELETE FROM jobs WHERE project_id = ?", (pid,))
+        conn.execute(
+            "INSERT INTO jobs (project_id, kind, lane, params, state, attempts, error)"
+            " VALUES (?, ?, 'default', ?, 'failed', 4, ?)",
+            (pid, kind, json.dumps(params or {}), error),
+        )
+        conn.execute(
+            "UPDATE projects SET status = ?, error = ?, duration = ? WHERE id = ?",
+            (status, error, duration, pid),
+        )
+    return pid
+
+
+def _retryable(client, pid):
+    one = client.get(f"/api/projects/{pid}").json()["retryable"]
+    listed = {p["id"]: p for p in client.get("/api/projects").json()["projects"]}
+    assert listed[pid]["retryable"] is one
+    return one
+
+
+def test_retry_transient_transcribe(client):
+    pid = _failed(client, "transcribe", jobs.MSG_BUSY, params={"transcript_id": "t1"})
+    assert _retryable(client, pid) is True
+    assert client.post(f"/api/projects/{pid}/retry").status_code == 403  # CSRF header
+    r = client.post(f"/api/projects/{pid}/retry", headers=XREQ)
+    assert r.status_code == 202 and r.json()["stage"] == "transcribe"
+    p = client.get(f"/api/projects/{pid}").json()
+    assert (p["status"], p["error"], p["retryable"]) == ("transcribing", None, False)
+    job = db.connect().execute("SELECT * FROM jobs WHERE project_id = ?", (pid,)).fetchall()
+    assert len(job) == 1
+    assert (job[0]["state"], job[0]["attempts"], job[0]["error"]) == ("queued", 0, None)
+    assert json.loads(job[0]["params"]) == {"transcript_id": "t1"}  # resumes, not re-paid
+    assert client.post(f"/api/projects/{pid}/retry", headers=XREQ).status_code == 409
+
+
+def test_retry_ingest_after_interruption(client):
+    pid = _failed(client, "ingest", jobs.MSG_INTERRUPTED, duration=None)
+    r = client.post(f"/api/projects/{pid}/retry", headers=XREQ)
+    assert r.status_code == 202 and r.json()["stage"] == "ingest"
+    assert client.get(f"/api/projects/{pid}").json()["status"] == "queued"
+
+
+def test_retry_translate_failed(client):
+    pid = _failed(client, "transcribe", jobs.MSG_BUSY)  # an older, superseded failure
+    with db.tx() as conn:
+        conn.execute("UPDATE jobs SET state = 'done' WHERE project_id = ?", (pid,))
+        conn.execute(
+            "UPDATE projects SET status = 'ready', error = ? WHERE id = ?",
+            (jobs.TRANSLATE_FAILED, pid),
+        )
+    assert _retryable(client, pid) is True
+    r = client.post(f"/api/projects/{pid}/retry", headers=XREQ)
+    assert r.status_code == 202 and r.json()["stage"] == "translate"
+    p = client.get(f"/api/projects/{pid}").json()
+    assert (p["status"], p["error"]) == ("translating", None)
+    queued = db.connect().execute(
+        "SELECT kind FROM jobs WHERE project_id = ? AND state = 'queued'", (pid,)
+    ).fetchall()
+    assert [r["kind"] for r in queued] == ["translate"]
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        "The video is too long. Please trim it to 3:00 or less.",
+        "This file has no video in it. Please upload a video.",
+        jobs.MSG_ASR_FAILED,
+        jobs.MSG_NO_SOURCE,
+    ],
+)
+def test_retry_refused_for_permanent_errors(client, error):
+    pid = _failed(client, "ingest", error)
+    assert _retryable(client, pid) is False
+    r = client.post(f"/api/projects/{pid}/retry", headers=XREQ)
+    assert r.status_code == 409 and r.json() == {"error": "not_retryable"}
+    assert db.connect().execute(
+        "SELECT state FROM jobs WHERE project_id = ?", (pid,)
+    ).fetchone()["state"] == "failed"
+
+
+def test_retry_ownership_and_budget(app, client, monkeypatch):
+    from app import costs
+
+    pid = _failed(client, "transcribe", jobs.MSG_TIMEOUT)
+    with signed_in(app, "Mallory") as other:
+        assert other.post(f"/api/projects/{pid}/retry", headers=XREQ).status_code == 404
+    monkeypatch.setattr(costs, "hosting_usd", lambda settings, now=None: 10_000.0)
+    r = client.post(f"/api/projects/{pid}/retry", headers=XREQ)
+    assert r.status_code == 402
+    assert client.get(f"/api/projects/{pid}").json()["status"] == "failed"

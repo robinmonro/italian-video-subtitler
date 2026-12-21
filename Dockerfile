@@ -38,6 +38,8 @@ RUN fc-cache -f && fc-list | grep -qi poppins
 COPY subtitler_core.py ./
 COPY fonts/ ./fonts/
 COPY app/ ./app/
+# Only read with FAKE_PROVIDERS=1 (app/fakes.py), which config refuses on Railway.
+COPY tests/web/fixtures/assemblyai_transcript.json ./tests/web/fixtures/
 COPY --from=web /src/web/dist ./web/dist
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod 0755 /usr/local/bin/docker-entrypoint.sh && mkdir -p /data && chown 1000:1000 /data

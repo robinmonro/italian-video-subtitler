@@ -132,7 +132,7 @@ def _bool(env: Mapping[str, str], name: str) -> bool:
 class Settings:
     data_dir: Path
     web_dist: Path
-    retention_hours: int = 24
+    retention_hours: float = 24.0  # fractional for smoke tests (D4: RETENTION_HOURS=0.05)
     max_upload_mb: int = 500
     upload_chunk_bytes: int = 8 * 1024 * 1024  # not env-configurable; tests shrink it
     max_duration_s: int = 180
@@ -183,7 +183,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     return Settings(
         data_dir=data_dir,
         web_dist=web_dist,
-        retention_hours=_int(env, "RETENTION_HOURS", 24, minimum=1),
+        retention_hours=_float(env, "RETENTION_HOURS", 24.0),
         max_upload_mb=_int(env, "MAX_UPLOAD_MB", 500, minimum=1),
         max_duration_s=_int(env, "MAX_DURATION_S", 180, minimum=1),
         monthly_cap_aud=_float(env, "MONTHLY_CAP_AUD", 50.0),

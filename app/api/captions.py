@@ -197,7 +197,9 @@ def retranslate(
     # ~4 s of speech per block is a generous estimate for a short retranslation
     costs.ensure_budget(settings, costs.estimate_translation_usd(settings, 4.0 * len(work)))
     try:
-        out, usage = tr.retranslate(work, body.block_ids, settings.claude_model)
+        out, usage = tr.retranslate(
+            work, body.block_ids, settings.claude_model, client=jobs.make_claude(settings)
+        )
     except Exception:
         log.exception("retranslate failed for project %s", project_id)
         raise ApiError(502, "translate_failed") from None

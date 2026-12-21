@@ -11,6 +11,8 @@ inputs
 output
 docs
 tests
+# FAKE_PROVIDERS=1 (Playwright E2E against the container) replays this transcript.
+!tests/web/fixtures/assemblyai_transcript.json
 **/node_modules
 **/__pycache__
 **/*.pyc

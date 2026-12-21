@@ -32,7 +32,7 @@ from typing import Any
 
 import httpx
 
-from app import asr, db, media
+from app import asr, db, fakes, media
 from app import translate as tr
 from app.captions import EXPORT_DEFAULT, STYLE_DEFAULT
 from app.config import Settings
@@ -73,6 +73,52 @@ MSG_INTERRUPTED = "Processing was interrupted too many times. Please try again."
 MSG_CANCELLED = "Cancelled."
 TRANSLATE_FAILED = "translate_failed"  # projects.error code: the UI shows "Retry translation"
 CORRECTIONS_FAILED = "corrections_failed"
+# Final failures worth retrying (busy service, timeouts, retries exhausted, unexpected errors).
+# Media validation messages (too long, not a video, ...) and MSG_ASR_FAILED are permanent.
+RETRYABLE_ERRORS = frozenset({MSG_GENERIC, MSG_TIMEOUT, MSG_BUSY, MSG_ASR, MSG_INTERRUPTED})
+RETRY_STATUS = {"ingest": "queued", "transcribe": "transcribing", "translate": "translating"}
+
+
+def is_retryable(status: str | None, error: str | None) -> bool:
+    """Can POST /api/projects/{id}/retry requeue this project's failed stage?"""
+    if error == TRANSLATE_FAILED:
+        return True
+    return status == "failed" and error in RETRYABLE_ERRORS
+
+
+def retry_project(project_id: str) -> str | None:
+    """Requeue the failed ingest/transcribe/translate job (attempts reset, params kept, so a
+    transcribe resumes its transcript and is not billed twice), or queue a fresh translate.
+    Returns the stage, or None if the project is not retryable."""
+    with db.tx() as conn:
+        p = conn.execute(
+            "SELECT status, error FROM projects WHERE id = ?", (project_id,)
+        ).fetchone()
+        if p is None or not is_retryable(p["status"], p["error"]):
+            return None
+        job = conn.execute(
+            "SELECT id, kind FROM jobs WHERE project_id = ? AND state = 'failed'"
+            " AND kind IN ('ingest', 'transcribe', 'translate') ORDER BY id DESC LIMIT 1",
+            (project_id,),
+        ).fetchone()
+        if p["error"] == TRANSLATE_FAILED and (job is None or job["kind"] != "translate"):
+            kind = "translate"
+            enqueue(project_id, kind)
+        elif job is None:
+            return None
+        else:
+            kind = job["kind"]
+            conn.execute(
+                "UPDATE jobs SET state = 'queued', attempts = 0, run_after = 0, error = NULL,"
+                " progress = 0, heartbeat_at = NULL WHERE id = ?",
+                (job["id"],),
+            )
+        conn.execute(
+            "UPDATE projects SET status = ?, error = NULL WHERE id = ?",
+            (RETRY_STATUS[kind], project_id),
+        )
+    wake()
+    return kind
 
 
 class TransientError(Exception):
@@ -337,9 +383,17 @@ def handle_ingest(ctx: JobContext) -> None:
     enqueue(ctx.project_id, "transcribe")
 
 
-def make_asr(settings: Settings, sleep: Callable[[float], None]) -> asr.AssemblyAI:
-    """AssemblyAI client for a job (tests replace this)."""
+# Provider factories: the one place FAKE_PROVIDERS swaps in offline fakes (tests patch these).
+def make_asr(settings: Settings, sleep: Callable[[float], None]) -> Any:
+    """AssemblyAI client for a job."""
+    if settings.fake_providers:
+        return fakes.FakeAssemblyAI()
     return asr.AssemblyAI(settings.assemblyai_api_key, sleep=sleep)
+
+
+def make_claude(settings: Settings) -> Any:
+    """Anthropic client for app.translate calls; None = translate builds the real SDK one."""
+    return fakes.FakeAnthropic() if settings.fake_providers else None
 
 
 def _store_captions(ctx: JobContext, doc: dict) -> None:
@@ -442,7 +496,9 @@ def handle_translate(ctx: JobContext) -> None:
     _set_project(ctx.project_id, status="translating")
     doc, _version = _load_captions(ctx.project_id)
     ctx.progress(0.1)
-    blocks, usage = tr.translate_blocks(doc.get("blocks") or [], ctx.settings.claude_model)
+    blocks, usage = tr.translate_blocks(
+        doc.get("blocks") or [], ctx.settings.claude_model, client=make_claude(ctx.settings)
+    )
     _record_anthropic(ctx, project["owner"], usage)
     ctx.progress(0.9)
     ctx.check_cancel()
@@ -465,7 +521,12 @@ def handle_corrections(ctx: JobContext) -> None:
         blocks = [b for b in blocks if str(b.get("id")) in ids]
     before = {b.get("id"): b.get("it") for b in blocks}
     ctx.progress(0.1)
-    fixed, usage = fn(blocks, ctx.settings.claude_model, full=bool(ctx.params.get("full")))
+    fixed, usage = fn(
+        blocks,
+        ctx.settings.claude_model,
+        full=bool(ctx.params.get("full")),
+        client=make_claude(ctx.settings),
+    )
     _record_anthropic(ctx, project["owner"], usage)
     ctx.progress(0.9)
     ctx.check_cancel()

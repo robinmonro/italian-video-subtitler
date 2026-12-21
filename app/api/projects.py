@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import time
 from pathlib import Path
@@ -54,6 +55,21 @@ class UploadIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     size: int = Field(ge=1)
     type: str = Field(max_length=100)
+    name: str | None = Field(default=None, max_length=1024)  # original file name -> title
+
+
+TITLE_MAX = 80
+_TITLE_BAD = re.compile(r"[\x00-\x1f\x7f-\x9f/\\]+")
+
+
+def clean_title(name: str | None) -> str:
+    """File name -> project title: no extension, control characters or path separators;
+    whitespace collapsed; at most TITLE_MAX characters."""
+    text = " ".join(_TITLE_BAD.sub(" ", name or "").split())
+    stem, dot, ext = text.rpartition(".")
+    if dot and stem.strip() and 0 < len(ext) <= 5 and ext.isalnum():
+        text = stem.strip()
+    return text[:TITLE_MAX].strip()
 
 
 # --- helpers ----------------------------------------------------------------
@@ -170,6 +186,7 @@ def _project_json(row) -> dict:
         "fps": row["fps"],
         "hdr": bool(row["hdr"]),
         "error": row["error"],
+        "retryable": jobs.is_retryable(row["status"], row["error"]),
         "job": dict(job) if job else None,
         "upload": (
             {
@@ -213,9 +230,15 @@ def create_upload(
     try:
         with db.tx() as conn:
             conn.execute(
-                "INSERT INTO projects (id, owner, status, created_at, expires_at) "
-                "VALUES (?, ?, 'uploading', ?, ?)",
-                (project_id, owner, now, now + settings.retention_hours * 3600),
+                "INSERT INTO projects (id, owner, title, status, created_at, expires_at) "
+                "VALUES (?, ?, ?, 'uploading', ?, ?)",
+                (
+                    project_id,
+                    owner,
+                    clean_title(body.name),
+                    now,
+                    now + settings.retention_hours * 3600,
+                ),
             )
             conn.execute(
                 "INSERT INTO uploads (id, project_id, size, chunk_size, n_chunks, "
@@ -329,7 +352,7 @@ def list_projects(session: Session = Depends(require_name)) -> JSONResponse:
     rows = (
         db.connect()
         .execute(
-            "SELECT id, title, status, created_at, expires_at, duration FROM projects "
+            "SELECT id, title, status, error, created_at, expires_at, duration FROM projects "
             "WHERE owner = ? ORDER BY created_at DESC, rowid DESC",
             (_owner(session),),
         )
@@ -341,6 +364,7 @@ def list_projects(session: Session = Depends(require_name)) -> JSONResponse:
         out.append(
             {
                 **dict(r),
+                "retryable": jobs.is_retryable(r["status"], r["error"]),
                 "thumbnail": f"/api/projects/{r['id']}/poster.jpg" if has_poster else None,
             }
         )
@@ -359,6 +383,28 @@ def get_project(
     if etag in {t.strip().removeprefix("W/") for t in inm.split(",")}:
         return Response(status_code=304, headers=headers)
     return Response(payload, media_type="application/json", headers=headers)
+
+
+@router.post("/projects/{project_id}/retry", status_code=202)
+def retry_project(
+    project_id: str, request: Request, session: Session = Depends(require_name)
+) -> JSONResponse:
+    row = _get_project(project_id, session)
+    if not jobs.is_retryable(row["status"], row["error"]):
+        raise ApiError(409, "not_retryable")
+    settings = settings_of(request)
+    duration = row["duration"]
+    if row["error"] == jobs.TRANSLATE_FAILED:
+        est = costs.estimate_translation_usd(settings, duration or settings.max_duration_s)
+        costs.ensure_budget(settings, est)
+    elif duration is not None:  # failed at transcribe (an ingest failure has no duration)
+        costs.ensure_budget(settings, costs.estimate_upload_usd(settings, duration))
+    stage = jobs.retry_project(project_id)
+    if stage is None:
+        raise ApiError(409, "not_retryable")
+    return JSONResponse(
+        {"project_id": project_id, "stage": stage}, status_code=202, headers=NO_STORE
+    )
 
 
 @router.delete("/projects/{project_id}", status_code=204)
