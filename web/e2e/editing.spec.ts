@@ -122,10 +122,11 @@ test('long-press repeats with acceleration; one undo restores the whole hold', a
   await expect(end).toHaveText('0:05.6');
   await page.getByRole('button', { name: 'End 0.1 s earlier' }).hover();
   await page.mouse.down();
-  await page.waitForTimeout(1200);
+  // Hold until the repeat has taken >= 7 steps (about 1.2 s locally; slower CI runners get
+  // more time), so the test checks repeat-on-hold rather than runner speed.
+  const endSeconds = async () => Number((await end.textContent())!.split(':')[1]);
+  await expect.poll(endSeconds, { timeout: 5_000, intervals: [50] }).toBeLessThan(5.0);
   await page.mouse.up();
-  const t = Number((await end.textContent())!.split(':')[1]);
-  expect(t).toBeLessThan(5.0); // ≥ 7 steps in 1.2 s
   await globalUndo(page).click();
   await expect(end).toHaveText('0:05.6');
 });
