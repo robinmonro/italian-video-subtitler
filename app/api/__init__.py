@@ -12,6 +12,7 @@ from app.api import auth
 from app.api import captions
 from app.api import costs
 from app.api import projects
+from app.api import renders
 from app.auth import ApiError, api_error_handler, csrf_protect
 
 api_router = APIRouter(prefix="/api", dependencies=[Depends(csrf_protect)])
@@ -19,6 +20,7 @@ api_router.include_router(auth.router)
 api_router.include_router(captions.router)
 api_router.include_router(costs.router)
 api_router.include_router(projects.router)
+api_router.include_router(renders.router)
 
 
 def install_api(app: FastAPI) -> None:

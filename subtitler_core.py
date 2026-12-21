@@ -890,61 +890,79 @@ def build_timeline(lines, duration, min_dur=1.2, hold=0.5):
     return spans
 
 
-def encode_cmd(video, concat_list, out, encoder="x264", preview=None, vf_pre=None):
-    """ffmpeg argv that overlays the caption PNG sequence (an ffconcat list) on the video.
+def overlay_graph(vf_pre=None, main="[0:v]", caps="[1:v]"):
+    """filter_complex that overlays the caption stream `caps` on `main` -> [v] (yuv420p).
 
-    vf_pre: optional filter chain applied to the source video before the overlay (e.g.
+    vf_pre: optional filter chain applied to the main video before the overlay (e.g.
     crop/scale/pad for framing); its output size must match the caption PNGs.
     """
-    if encoder == "videotoolbox":
-        venc = ["-c:v", "h264_videotoolbox", "-b:v", "12M"]
-    else:
-        venc = ["-c:v", "libx264", "-crf", "20", "-preset", "veryfast"]
-    src = "[0:v]"
-    pre = ""
+    src, pre = main, ""
     if vf_pre:
-        pre, src = f"[0:v]{vf_pre}[b];", "[b]"
+        pre, src = f"{main}{vf_pre}[b];", "[b]"
+    return (f"{pre}{caps}format=rgba[s];{src}[s]overlay=0:0:eof_action=repeat:format=auto,"
+            "format=yuv420p[v]")
+
+
+def encode_cmd(video, concat_list, out, encoder="x264", preview=None, vf_pre=None, *,
+               in_args=(), venc=None, aenc=None, fps_mode="vfr", out_args=()):
+    """ffmpeg argv that overlays the caption PNG sequence (an ffconcat list) on the video.
+
+    vf_pre: see overlay_graph(). Keyword hooks (the web app's encoding profile; the
+    defaults keep the CLI argv unchanged): in_args go before the video's -i; venc / aenc
+    replace the video / audio encoder args; out_args go just before the output path.
+    """
+    if venc is None:
+        if encoder == "videotoolbox":
+            venc = ["-c:v", "h264_videotoolbox", "-b:v", "12M"]
+        else:
+            venc = ["-c:v", "libx264", "-crf", "20", "-preset", "veryfast"]
+    if aenc is None:
+        aenc = ["-c:a", "aac", "-b:a", "192k"]
     cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-stats", "-y",
-           "-i", str(video), "-f", "concat", "-safe", "0", "-i", str(concat_list),
-           "-filter_complex",
-           (f"{pre}[1:v]format=rgba[s];{src}[s]overlay=0:0:eof_action=repeat:format=auto,"
-           "format=yuv420p[v]"),
-           "-map", "[v]", "-map", "0:a?", *venc, "-c:a", "aac", "-b:a", "192k",
-           "-fps_mode", "vfr", "-map_metadata", "-1", "-movflags", "+faststart"]
+           *in_args, "-i", str(video), "-f", "concat", "-safe", "0", "-i", str(concat_list),
+           "-filter_complex", overlay_graph(vf_pre),
+           "-map", "[v]", "-map", "0:a?", *venc, *aenc,
+           "-fps_mode", fps_mode, "-map_metadata", "-1", "-movflags", "+faststart"]
     if preview:
         cmd += ["-t", str(preview)]
-    cmd.append(str(out))
+    cmd += [*out_args, str(out)]
     return cmd
+
+
+def caption_track(lines, rend: Renderer, duration, tmp: Path, preview=None):
+    """Draw each caption once (PNG) into `tmp` and write an ffconcat list that shows them
+    at their timeline spans (blank in between). Returns (list path, captions drawn)."""
+    from PIL import Image
+    W, H = rend.W, rend.H
+    spans = build_timeline(lines, duration)
+    blank = tmp / "blank.png"
+    Image.new("RGBA", (W, H), (0, 0, 0, 0)).save(blank)
+    entries, t = [], 0.0
+    for n, (s, e, i) in enumerate(spans):
+        if preview and s >= preview:
+            break
+        if s > t:
+            entries.append((blank, s - t))
+        png = tmp / f"l{n:05d}.png"
+        rend.render(lines[i], png)
+        entries.append((png, e - s))
+        t = e
+    entries.append((blank, max(0.1, duration - t)))
+    lst = tmp / "list.txt"
+    with lst.open("w") as fh:
+        fh.write("ffconcat version 1.0\n")
+        for f, d in entries:
+            fh.write(f"file '{f}'\nduration {d:.3f}\n")
+        fh.write(f"file '{blank}'\n")
+    return lst, sum(1 for f, _ in entries if f != blank)
 
 
 def burn(video: Path, lines, out: Path, rend: Renderer, duration, encoder="x264", preview=None):
     import tempfile
 
-    from PIL import Image
-    W, H = rend.W, rend.H
-    spans = build_timeline(lines, duration)
     with tempfile.TemporaryDirectory(prefix="itsubs_") as tmp:
-        tmp = Path(tmp)
-        blank = tmp / "blank.png"
-        Image.new("RGBA", (W, H), (0, 0, 0, 0)).save(blank)
-        entries, t = [], 0.0
-        for n, (s, e, i) in enumerate(spans):
-            if preview and s >= preview:
-                break
-            if s > t:
-                entries.append((blank, s - t))
-            png = tmp / f"l{n:05d}.png"
-            rend.render(lines[i], png)
-            entries.append((png, e - s))
-            t = e
-        entries.append((blank, max(0.1, duration - t)))
-        lst = tmp / "list.txt"
-        with lst.open("w") as fh:
-            fh.write("ffconcat version 1.0\n")
-            for f, d in entries:
-                fh.write(f"file '{f}'\nduration {d:.3f}\n")
-            fh.write(f"file '{blank}'\n")
-        print(f"[burn] {sum(1 for f, _ in entries if f != blank)} captions drawn, encoding …")
+        lst, n = caption_track(lines, rend, duration, Path(tmp), preview)
+        print(f"[burn] {n} captions drawn, encoding …")
         subprocess.run(encode_cmd(video, lst, out, encoder, preview), check=True)
     print(f"[burn] -> {out}")
 

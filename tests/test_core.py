@@ -153,6 +153,33 @@ def test_encode_cmd_vf_pre():
     assert fc.startswith("[0:v]scale=720:-2[b];[1:v]format=rgba[s];[b][s]overlay=")
 
 
+def test_encode_cmd_hooks():
+    cmd = core.encode_cmd("file:/in.mp4", "LIST", "out.mp4", vf_pre="fps=30",
+                          in_args=["-protocol_whitelist", "file"], venc=["-c:v", "X"],
+                          aenc=["-c:a", "Y"], fps_mode="cfr", out_args=["-f", "mp4"])
+    assert cmd[cmd.index("-i") - 2:cmd.index("-i") + 2] == [
+        "-protocol_whitelist", "file", "-i", "file:/in.mp4"]
+    assert ["-c:v", "X", "-c:a", "Y"] == cmd[cmd.index("-c:v"):cmd.index("-c:v") + 4]
+    assert cmd[cmd.index("-fps_mode") + 1] == "cfr"
+    assert cmd[-3:] == ["-f", "mp4", "out.mp4"]
+    assert "libx264" not in cmd
+
+
+def test_encode_cmd_uses_overlay_graph():
+    cmd = core.encode_cmd("a", "b", "c", vf_pre="scale=8:8")
+    assert cmd[cmd.index("-filter_complex") + 1] == core.overlay_graph("scale=8:8")
+
+
+def test_caption_track_list(tmp_path):
+    rend = core.Renderer(108, 192, core.DEFAULT_FONT)
+    line = dict(CAPTIONS["plain"], start=1.0, end=2.0)
+    lst, n = core.caption_track([line], rend, 5.0, tmp_path)
+    text = lst.read_text().splitlines()
+    assert n == 1 and text[0] == "ffconcat version 1.0"
+    durs = [float(x.split()[1]) for x in text if x.startswith("duration")]
+    assert durs == [1.0, 1.5, 2.5]  # blank, caption (+0.5 s hold), blank to the end
+
+
 # --------------------------------------------------------------------------- imports
 def test_import_needs_only_pillow():
     code = (f"import sys; sys.path.insert(0, {str(ROOT)!r}); import subtitler_core; "
