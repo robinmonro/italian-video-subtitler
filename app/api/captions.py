@@ -18,7 +18,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
-from app import costs, db
+from app import costs, db, jobs
 from app import translate as tr
 from app.auth import ApiError, Session, require_name, settings_of
 from app.captions import MAX_LINE, DocError, validate_doc
@@ -269,4 +269,5 @@ def queue_corrections(
                 "VALUES (?, 'corrections', ?, 'queued')",
                 (project_id, json.dumps(params)),
             ).lastrowid
+    jobs.wake()
     return JSONResponse({"job_id": job_id}, status_code=202, headers=NO_STORE)

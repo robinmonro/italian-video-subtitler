@@ -24,7 +24,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from app import costs, db
+from app import costs, db, jobs
 from app.auth import ApiError, Session, require_name, settings_of
 
 router = APIRouter()
@@ -315,6 +315,7 @@ def complete_upload(
             (project_id,),
         )
         conn.execute("DELETE FROM uploads WHERE id = ?", (upload_id,))
+    jobs.wake()
     return JSONResponse(
         {"project_id": project_id, "status": "queued"}, headers=NO_STORE
     )
@@ -363,13 +364,8 @@ def get_project(
 @router.delete("/projects/{project_id}", status_code=204)
 def delete_project(project_id: str, session: Session = Depends(require_name)) -> Response:
     _get_project(project_id, session)
+    jobs.cancel_project(project_id)  # marks rows cancelled and kills running subprocesses
     with db.tx() as conn:
-        # Runners must treat a cancelled *or vanished* job row as "stop now".
-        conn.execute(
-            "UPDATE jobs SET state = 'cancelled' "
-            "WHERE project_id = ? AND state IN ('queued', 'running')",
-            (project_id,),
-        )
         conn.execute("DELETE FROM projects WHERE id = ?", (project_id,))
     shutil.rmtree(db.project_dir(project_id), ignore_errors=True)
     return Response(status_code=204)

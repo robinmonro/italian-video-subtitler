@@ -79,6 +79,7 @@ def add_project(owner="robin", captions=True, duration=10.0):
 @pytest.fixture
 def client(tmp_path):
     with TestClient(make_app(tmp_path), base_url="https://testserver") as c:
+        c.app.state.jobs.stop()  # API tests check queued rows; the runner is tested elsewhere
         sign_in(c)
         yield c
 

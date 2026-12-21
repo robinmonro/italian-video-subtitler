@@ -33,6 +33,7 @@ def make_app(tmp_path, chunk=CHUNK, **env_extra):
 @contextlib.contextmanager
 def signed_in(app, name="Robin"):
     with TestClient(app, base_url="https://testserver") as c:
+        c.app.state.jobs.stop()  # API tests check queued rows; the runner is tested elsewhere
         r = c.post("/api/login", json={"password": PASSWORD}, headers=XREQ)
         assert r.status_code == 204
         assert c.put("/api/me", json={"name": name}, headers=XREQ).status_code == 200
