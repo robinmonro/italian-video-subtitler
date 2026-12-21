@@ -88,7 +88,7 @@ VideoToolbox, stills). They are imported lazily.
 Caption document (the editor edits this; `it` is the existing markup string, checked with `parse_it()` on save):
 ```json
 {"schema":1,"version":7,
- "speakers":[{"id":"A","name":"Speaker A","color":"#142D78"}],
+ "speakers":[{"id":"A","name":"Speaker 1","color":"#142D78"}],"detected_speakers":true,
  "blocks":[{"id":"b7f3","start":2.0,"end":6.0,"speaker":"A","lang":"it",
             "it":"ho visto {+gl}i{-l} amici","en":"I saw the friends",
             "words":[[2.0,2.3,"ho"]]}],
@@ -309,9 +309,9 @@ DEFAULT                              BLOCK TAPPED
 Parallelism: run B1–B2 first. B3–B12 and F1–F5 can then run in parallel (F uses a mock API in
 `web/mock/`). Then F6–F15, D1–D2, and finally D3–D4.
 
-## 10. Open questions
-1. Aspect labels: is "1:1 (Grid)" the right one-word use case? The others are 9:16 Reels, 4:5 Feed, 16:9 YouTube.
-2. Default Claude model: Sonnet (better translations, ~A$0.09/video) or Haiku (~A$0.005)?
-3. Default speaker names: "Speaker A/B…" from diarization, renamed in the Speakers sheet? Should the first speaker keep dark blue?
-4. Domain: Railway subdomain, or a custom domain?
-5. Should a friend's display name be private (only they see their videos) or a convenience only (current plan: convenience)?
+## 10. Resolved questions (2026-12-21)
+1. Aspect labels: Source (default) · 9:16 (Reels) · 4:5 (Feed) · 1:1 (Grid) · 16:9 (YouTube).
+2. Claude model: **Sonnet** by default (`CLAUDE_MODEL` env var).
+3. Speakers: **one speaker by default**. AssemblyAI diarization is still requested and stored per word. The Speakers sheet has a "Use detected speakers" toggle that assigns blocks to the detected voices (Speaker A/B…, palette in order). Captions are always split at speaker changes, so turning it on needs no re-timing.
+4. Domain: Railway subdomain first; a custom domain is optional later.
+5. Display names are a convenience, not access control.
