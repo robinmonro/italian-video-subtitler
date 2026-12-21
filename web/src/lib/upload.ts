@@ -3,7 +3,7 @@
 // so an over-long video never touches the network. The upload id is kept in localStorage
 // keyed by file name/size/lastModified: picking the same file again resumes it.
 import { ApiError, api } from './api';
-import { errorCode, rememberTitle } from './projects';
+import { errorCode } from './projects';
 
 export const MAX_SECONDS = 180;
 export const MAX_BYTES = 500 * 1024 * 1024;
@@ -176,7 +176,8 @@ export async function uploadFile(file: File, opts: UploadOptions = {}): Promise<
     }
   }
   if (!st) {
-    const c = await api.post<Created>('/uploads', { size: file.size, type: mimeOf(file) }, { signal });
+    // The server turns the file name into the project title (it never trusts it otherwise).
+    const c = await api.post<Created>('/uploads', { size: file.size, type: mimeOf(file), name: file.name }, { signal });
     st = { ...c, size: file.size, n_chunks: Math.ceil(file.size / c.chunk_size), received: [] };
     writeResume([
       ...readResume().filter((e) => !sameFile(e, file)),
@@ -214,7 +215,6 @@ export async function uploadFile(file: File, opts: UploadOptions = {}): Promise<
     }
   }
   dropResume(upload_id);
-  rememberTitle(st.project_id, file.name);
   return st.project_id;
 }
 

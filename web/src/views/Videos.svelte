@@ -4,7 +4,6 @@
   import {
     STATUS_LABEL,
     expiresIn,
-    forgetTitle,
     formatDuration,
     statusTone,
     titleOf,
@@ -54,7 +53,6 @@
     deleting = id;
     try {
       await api.del(`/projects/${id}`);
-      forgetTitle(id);
       list = list?.filter((p) => p.id !== id) ?? null;
     } catch {
       await load();

@@ -3,7 +3,7 @@
   // and opens the editor once the project is ready.
   import { ApiError, api, getConditional } from '../lib/api';
   import { router } from '../lib/router.svelte';
-  import { errorCode, titleOf, type Project, type ProjectStatus } from '../lib/projects';
+  import { RETRY_STATUS, errorCode, titleOf, type Project, type ProjectStatus, type RetryResult } from '../lib/projects';
 
   let { id }: { id: string } = $props();
 
@@ -100,7 +100,10 @@
   async function retry() {
     retrying = true;
     try {
-      project = await api.post<Project>(`/projects/${id}/retry`);
+      const r = await api.post<RetryResult>(`/projects/${id}/retry`);
+      if (project) {
+        project = { ...project, status: RETRY_STATUS[r.stage] ?? 'queued', error: null, retryable: false, job: null };
+      }
       restart();
     } catch (e) {
       if (project) project = { ...project, error: `Retry failed (${errorCode(e)}). Try again later.` };

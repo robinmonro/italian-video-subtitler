@@ -392,3 +392,82 @@ describe('undo stack', () => {
     expect(e.redo()).toBeNull();
   });
 });
+
+describe('nudge groups (long-press)', () => {
+  it('merges nudges with the same group into one entry', () => {
+    const e = sample();
+    for (let k = 0; k < 5; k++) e.nudge('b2', 'end', 0.1, 'hold1');
+    expect(e.block('b2').end).toBe(5.5);
+    expect(e.undoDepth).toBe(1);
+    e.nudge('b2', 'end', 0.1, 'hold2');
+    expect(e.undoDepth).toBe(2);
+    e.undo();
+    e.undo();
+    expect(e.block('b2').end).toBe(5);
+    e.redo();
+    expect(e.block('b2').end).toBe(5.5);
+  });
+
+  it('does not merge across another command', () => {
+    const e = sample();
+    e.nudge('b2', 'start', 0.1, 'g');
+    e.setText('b2', 'it', 'x');
+    e.nudge('b2', 'start', 0.1, 'g');
+    expect(e.undoDepth).toBe(3);
+  });
+});
+
+describe('duplicate', () => {
+  it('copies into the gap after the block', () => {
+    const e = sample();
+    const id = e.duplicate('b2');
+    expect(id).not.toBeNull();
+    const c = e.block(id!);
+    expect([c.start, c.end, c.it, c.en]).toEqual([5, 6, 'Sono qui per voi', "I'm here for you"]);
+    expect(ids(e)[2]).toBe(id);
+  });
+
+  it('halves the block when there is no gap', () => {
+    const e = new Editor(makeDoc([blk('b1', 0, 2, 'Ciao', 'Hi'), blk('b2', 2, 4, 'Sì', 'Yes')]), 10);
+    const id = e.duplicate('b1')!;
+    expect(e.block('b1').end).toBe(1);
+    expect([e.block(id).start, e.block(id).end]).toEqual([1, 2]);
+  });
+
+  it('undo/redo', () => {
+    const e = sample();
+    roundTrip(e, () => e.duplicate('b3'));
+  });
+});
+
+describe('applyRetranslation', () => {
+  it('replaces the other-language line as one entry and adopts the next version', () => {
+    const e = sample();
+    const n = e.applyRetranslation(
+      [
+        { id: 'b1', it: 'stale server it', en: 'Hello all' },
+        { id: 'b3', it: 'Perfetto', en: 'Perfect' },
+        { id: 'zz', it: '', en: 'x' },
+      ],
+      4,
+    );
+    expect(n).toBe(1);
+    expect(e.block('b1').it).toBe('Ciao a tutti'); // source line untouched
+    expect(e.block('b1').en).toBe('Hello all');
+    expect(e.doc.version).toBe(4);
+    expect(e.undo()).toBe('retranslate');
+    expect(e.block('b1').en).toBe('Hi everyone');
+  });
+
+  it('keeps the version when someone else saved in between', () => {
+    const e = sample();
+    e.applyRetranslation([{ id: 'b1', it: '', en: 'Hello' }], 6);
+    expect(e.doc.version).toBe(3);
+  });
+
+  it('retranslates the IT line of an English block', () => {
+    const e = new Editor(makeDoc([blk('b1', 0, 2, 'vecchio', 'Hello', { lang: 'en' })]), 10);
+    e.applyRetranslation([{ id: 'b1', it: 'Ciao', en: 'server en' }]);
+    expect([e.block('b1').it, e.block('b1').en]).toEqual(['Ciao', 'Hello']);
+  });
+});

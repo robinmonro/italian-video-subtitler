@@ -22,6 +22,8 @@ export interface RequestOptions {
   body?: unknown;
   signal?: AbortSignal;
   headers?: Record<string, string>;
+  /** Let the request outlive the page (pagehide saves; body must stay under 64 KB). */
+  keepalive?: boolean;
 }
 
 const BASE = '/api';
@@ -80,6 +82,7 @@ export async function request<T = unknown>(
       credentials: 'same-origin',
       cache: 'no-store',
       signal: opts.signal,
+      keepalive: opts.keepalive,
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;

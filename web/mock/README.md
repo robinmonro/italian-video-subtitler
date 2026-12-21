@@ -9,6 +9,8 @@ Enabled only when `MOCK_API=1` (see `plugin.ts`, registered in `vite.config.ts`)
 Behaviour: password `test` (`MOCK_PASSWORD`); sessions in memory, keyed by a plain `mock_sid`
 cookie; 5 login attempts/min per session → 429; non-GET needs `X-Req: 1`.
 `/api/costs` percentage: `?pct=80` or `MOCK_COST_PCT`; cap `MOCK_CAP_AUD` (default 50).
+Captions: PUT checks `it` markup (422 `bad_markup`); `POST /api/_mock/projects/:id/captions/bump`
+`{it?}` simulates a save from another device (next PUT → 409). Offline: `page.route(...).abort()`.
 
 Adding endpoints: create `routes/<area>.ts` with `export default [...] satisfies Route[]`
 (see `types.ts`), then add it to `routes/index.ts` (import with the `.ts` extension).

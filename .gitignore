@@ -11,6 +11,8 @@ work/
 inputs/
 output/
 *.mp4
+# Synthetic testsrc clip for the mock API / E2E (no real footage).
+!web/mock/fixtures/proxy.mp4
 *.mov
 
 # Secrets

@@ -6,13 +6,14 @@
   import Name from './views/Name.svelte';
   import Videos from './views/Videos.svelte';
   import Processing from './views/Processing.svelte';
-  import Export from './views/Export.svelte';
 
   const r = $derived(router.route);
 
   // The editor is its own lazily loaded chunk (JS + CSS + caption font).
   let editorView: Promise<typeof import('./views/Editor.svelte')> | undefined;
   const loadEditor = () => (editorView ??= import('./views/Editor.svelte'));
+  let exportView: Promise<typeof import('./views/Export.svelte')> | undefined;
+  const loadExport = () => (exportView ??= import('./views/Export.svelte'));
 
   void session.load();
 </script>
@@ -45,7 +46,16 @@
     </main>
   {/await}
 {:else if r.name === 'export'}
-  <Export id={r.id} rid={r.rid} />
+  {#await loadExport()}
+    <main class="page page-narrow" aria-busy="true"><p class="muted">Loading…</p></main>
+  {:then m}
+    <m.default id={r.id} rid={r.rid} />
+  {:catch}
+    <main class="page page-narrow">
+      <h1>Couldn't load this page</h1>
+      <p class="muted">Check your connection, then reload the page.</p>
+    </main>
+  {/await}
 {:else}
   <Videos />
 {/if}

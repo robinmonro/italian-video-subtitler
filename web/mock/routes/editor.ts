@@ -1,8 +1,13 @@
 // Editor playback + captions: GET/PUT /api/projects/:id/captions (version, ETag "v{n}",
-// If-Match → 428/409 like app/api/captions.py), proxy.mp4 (Range), poster.jpg, peaks.json.
+// If-Match → 428/409 like app/api/captions.py), POST retranslate (deterministic fake:
+// "Retranslated: <source line>"), proxy.mp4 (Range), poster.jpg, peaks.json.
 // Any project id gets the sample doc in fixtures/captions.json (per session, so parallel
 // tests don't see each other's saves). Media are tiny synthetic fixtures (testsrc2 + sine).
+// PUT checks each block's `it` markup (422 bad_markup {block_id, message}, like the backend).
+// Test knob: POST /api/_mock/projects/:id/captions/bump `{it?}` = a save from another device
+// (version + 1; `it` replaces the first block's Italian text) → the next PUT gets a 409.
 import sample from '../fixtures/captions.json' with { type: 'json' };
+import { MarkupError, parseIt } from '../../src/lib/markup.ts';
 import { fail, type Ctx, type Reply, type Route } from '../types.ts';
 
 type Doc = Record<string, unknown> & { version: number };
@@ -92,6 +97,14 @@ const routes: Route[] = [
       if (!body || typeof body !== 'object' || !Array.isArray(body.blocks)) {
         return { status: 422, body: { error: 'invalid_doc', code: 'invalid_doc', detail: 'blocks must be a list' } };
       }
+      for (const b of body.blocks as { id?: unknown; it?: unknown }[]) {
+        try {
+          parseIt(typeof b?.it === 'string' ? b.it : '', String(b?.id));
+        } catch (e) {
+          if (!(e instanceof MarkupError)) throw e;
+          return { status: 422, body: { error: 'bad_markup', code: 'bad_markup', block_id: b?.id, message: e.message } };
+        }
+      }
       const m = ifMatch.trim().match(IF_MATCH_RE);
       if (!m || Number(m[1]) !== d.version) {
         return {
@@ -103,6 +116,49 @@ const routes: Route[] = [
       const version = d.version + 1;
       docs.set(key(ctx), { ...structuredClone(body), version });
       return { body: { version }, headers: { ETag: etag(version) } };
+    },
+  },
+  {
+    method: 'POST',
+    path: '/api/_mock/projects/:id/captions/bump',
+    async handle(ctx) {
+      const d = structuredClone(docFor(ctx));
+      const body = await ctx.json<{ it?: unknown }>();
+      const blocks = d.blocks as { it: string }[];
+      if (typeof body?.it === 'string' && blocks[0]) blocks[0].it = body.it;
+      d.version += 1;
+      docs.set(key(ctx), d);
+      return { body: { version: d.version }, headers: { ETag: etag(d.version) } };
+    },
+  },
+  {
+    // Like app/api/captions.py: translates the *saved* doc, writes the other-language line,
+    // bumps the version when anything changed, returns the updated blocks.
+    method: 'POST',
+    path: '/api/projects/:id/retranslate',
+    async handle(ctx) {
+      const body = await ctx.json<{ block_ids?: unknown }>();
+      const ids = body?.block_ids;
+      if (!Array.isArray(ids) || !ids.length || ids.length > 200 || !ids.every((x) => typeof x === 'string')) {
+        return { status: 422, body: { error: 'invalid_request', code: 'invalid_request' } };
+      }
+      const d = docFor(ctx);
+      type B = { id: string; lang?: string; it: string; en: string };
+      const updated: B[] = [];
+      for (const b of d.blocks as B[]) {
+        if (!ids.includes(b.id)) continue;
+        const src = b.lang === 'en' ? 'en' : 'it';
+        const text = b[src].replace(/[{}+]/g, '').trim();
+        if (!text) continue;
+        b[src === 'it' ? 'en' : 'it'] = `Retranslated: ${text}`;
+        updated.push(structuredClone(b));
+      }
+      if (updated.length) d.version += 1;
+      const found = new Set(updated.map((b) => b.id));
+      return {
+        body: { version: d.version, blocks: updated, missing: ids.filter((x) => !found.has(x)).sort() },
+        headers: { ETag: etag(d.version) },
+      };
     },
   },
   {

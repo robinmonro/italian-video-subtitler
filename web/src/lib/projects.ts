@@ -13,11 +13,14 @@ export type ProjectStatus =
 /** Row of GET /api/projects. Times are epoch seconds. */
 export interface ProjectSummary {
   id: string;
+  /** From the uploaded file name ('' when none was sent). */
   title: string;
   status: ProjectStatus;
   created_at: number;
   expires_at: number;
   duration: number | null;
+  /** True when POST /api/projects/{id}/retry can requeue the failed stage. */
+  retryable: boolean;
   thumbnail: string | null;
 }
 
@@ -31,10 +34,21 @@ export interface Job {
 /** GET /api/projects/{id}. */
 export interface Project extends Omit<ProjectSummary, 'thumbnail'> {
   error: string | null;
-  /** Present when the failure can be retried. */
-  retryable?: boolean;
   job: Job | null;
 }
+
+/** POST /api/projects/{id}/retry (202): the requeued stage. */
+export interface RetryResult {
+  project_id: string;
+  stage: 'ingest' | 'transcribe' | 'translate';
+}
+
+/** Project status right after a retry of `stage` (app/jobs.py RETRY_STATUS). */
+export const RETRY_STATUS: Record<RetryResult['stage'], ProjectStatus> = {
+  ingest: 'queued',
+  transcribe: 'transcribing',
+  translate: 'translating',
+};
 
 export const STATUS_LABEL: Record<ProjectStatus, string> = {
   uploading: 'Upload incomplete',
@@ -75,44 +89,9 @@ export function errorCode(e: unknown): string {
   return e.code.startsWith('http_') ? e.message : e.code;
 }
 
-// Titles are never sent to the server (it does not trust client file names), so the
-// file name is remembered on this device only.
-const TITLES_KEY = 'subtitler.titles';
-
-function readTitles(): Record<string, string> {
-  try {
-    const v: unknown = JSON.parse(localStorage.getItem(TITLES_KEY) ?? '{}');
-    return v && typeof v === 'object' ? (v as Record<string, string>) : {};
-  } catch {
-    return {};
-  }
-}
-
-export function rememberTitle(id: string, fileName: string) {
-  const t = readTitles();
-  t[id] = fileName.replace(/\.[^.]{1,5}$/, '').slice(0, 80);
-  try {
-    localStorage.setItem(TITLES_KEY, JSON.stringify(t));
-  } catch {
-    /* storage disabled */
-  }
-}
-
-export function forgetTitle(id: string) {
-  const t = readTitles();
-  if (!(id in t)) return;
-  delete t[id];
-  try {
-    localStorage.setItem(TITLES_KEY, JSON.stringify(t));
-  } catch {
-    /* storage disabled */
-  }
-}
-
-export function titleOf(p: { id: string; title: string; created_at: number }): string {
+/** The server's title (the uploaded file name, cleaned), else "Video from <date>". */
+export function titleOf(p: { title: string | null; created_at: number }): string {
   if (p.title) return p.title;
-  const local = readTitles()[p.id];
-  if (local) return local;
   const d = new Date(p.created_at * 1000);
   return `Video from ${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
 }

@@ -14,7 +14,8 @@ export interface Block {
   id: string;
   start: number;
   end: number;
-  speaker: string;
+  /** Speaker id, or null for a plain note (plain dark outline). */
+  speaker: string | null;
   lang: string;
   it: string;
   en: string;
@@ -58,10 +59,17 @@ export const COALESCE_MS = 1000;
 export const COLOR_RE = /^#[0-9a-f]{6}$/;
 /** Matches the burned-in outline colours in subtitler_core.SPEAKERS. */
 export const PALETTE = ['#142d78', '#8c0a14', '#6a1b9a', '#c25e00', '#00796b', '#ad1457'];
+/** Server limits (app/captions.py MAX_SPEAKERS, MAX_NAME). */
+export const MAX_SPEAKERS = 6;
+export const MAX_NAME = 30;
 
 type Patch =
   | { kind: 'blocks'; index: number; remove: Block[]; insert: Block[] }
-  | { kind: 'speakers'; index: number; remove: Speaker[]; insert: Speaker[] };
+  | { kind: 'speakers'; index: number; remove: Speaker[]; insert: Speaker[] }
+  | { kind: 'settings'; index: 0; remove: Settings[]; insert: Settings[] };
+
+/** Export + style settings (one undo patch kind). */
+type Settings = Pick<CaptionDoc, 'export' | 'style'>;
 
 interface Command {
   label: string;
@@ -117,8 +125,17 @@ export class Editor {
   currentTime = $state(0);
   /** Video duration; end times are clamped to it. */
   duration = $state(Infinity);
-  /** True after any edit since the last load()/markSaved(). */
-  dirty = $state(false);
+  /** Bumped on every change to the doc's content, i.e. each time `dirty` is set (autosave watches it). */
+  revision = $state(0);
+  #dirty = $state(false);
+  /** True after any edit since the last load()/markSaved(). Setting it true bumps `revision`. */
+  get dirty(): boolean {
+    return this.#dirty;
+  }
+  set dirty(v: boolean) {
+    this.#dirty = v;
+    if (v) this.revision++;
+  }
   undoDepth = $state(0);
   redoDepth = $state(0);
 
@@ -194,7 +211,8 @@ export class Editor {
 
   #apply(p: Patch): void {
     if (p.kind === 'blocks') this.doc.blocks.splice(p.index, p.remove.length, ...clone(p.insert));
-    else this.doc.speakers.splice(p.index, p.remove.length, ...clone(p.insert));
+    else if (p.kind === 'speakers') this.doc.speakers.splice(p.index, p.remove.length, ...clone(p.insert));
+    else Object.assign(this.doc, clone(p.insert[0]));
     this.dirty = true;
   }
 
@@ -247,49 +265,87 @@ export class Editor {
     const i = this.indexOf(id);
     const cur = this.doc.blocks[i];
     if (cur[field] === text) return;
-    const key = `${id}:${field}`;
+    const next = { ...$state.snapshot(cur), [field]: text } as Block;
+    this.#coalesce('text', `${id}:${field}`, i, next, COALESCE_MS);
+  }
+
+  /**
+   * Replace block `i` with `next` as one undo entry, extending the top entry in place
+   * when it has the same `key` and started less than `windowMs` ago (typing bursts,
+   * long-press nudges).
+   */
+  #coalesce(label: string, key: string, i: number, next: Block, windowMs: number): void {
     const now = Date.now();
     const t = this.#typing;
     const top = this.#undo[this.#undo.length - 1];
-    if (t && t.key === key && t.cmd === top && now - t.since < COALESCE_MS) {
-      // Same typing burst: update in place and extend the existing entry.
-      cur[field] = text;
-      const p = t.cmd.patches[0] as Extract<Patch, { kind: 'blocks' }>;
-      p.insert[0][field] = text;
+    if (t && t.key === key && t.cmd === top && now - t.since < windowMs) {
+      Object.assign(this.doc.blocks[i], clone(next));
+      (t.cmd.patches[0] as Extract<Patch, { kind: 'blocks' }>).insert[0] = clone(next);
       this.dirty = true;
       return;
     }
-    const next = { ...$state.snapshot(cur), [field]: text } as Block;
-    const cmd = this.#replace('text', i, 1, [next]);
+    const cmd = this.#replace(label, i, 1, [next]);
     this.#typing = { key, since: now, cmd };
+  }
+
+  /**
+   * Apply a server retranslation: each returned block's other-language line (EN for an
+   * Italian block, IT for an English one) replaces ours, as one undo entry. When the
+   * server's new `version` directly follows ours (nobody else saved meanwhile) it is
+   * adopted, so the next autosave doesn't conflict with the server's own write.
+   * Returns how many lines changed.
+   */
+  applyRetranslation(blocks: Pick<Block, 'id' | 'it' | 'en'>[], version?: number): number {
+    if (version !== undefined && version === this.doc.version + 1) this.doc.version = version;
+    const patches: Patch[] = [];
+    for (const nb of blocks) {
+      const i = this.doc.blocks.findIndex((b) => b.id === nb.id);
+      if (i === -1) continue;
+      const cur = $state.snapshot(this.doc.blocks[i]) as Block;
+      const field: Field = cur.lang === 'en' ? 'it' : 'en';
+      const text = nb[field] ?? '';
+      if (text === cur[field]) continue;
+      patches.push({ kind: 'blocks', index: i, remove: [cur], insert: [{ ...cur, [field]: text }] });
+    }
+    if (patches.length) this.#run('retranslate', patches);
+    return patches.length;
   }
 
   // ------------------------------------------------------------ timing
 
   /** Set the start time, clamped to [prev.end, end - MIN_DUR] and ≥ 0. Returns the value used. */
-  setStart(id: string, t: number): number {
+  setStart(id: string, t: number, group?: string): number {
     const i = this.indexOf(id);
     const b = this.doc.blocks[i];
     const lo = Math.max(0, i > 0 ? this.doc.blocks[i - 1].end : 0);
     const v = r3(Math.min(Math.max(t, lo), b.end - MIN_DUR));
-    if (v !== b.start) this.#replace('timing', i, 1, [{ ...$state.snapshot(b), start: v } as Block]);
+    if (v !== b.start) this.#timing(i, { ...$state.snapshot(b), start: v } as Block, group);
     return this.doc.blocks[i].start;
   }
 
   /** Set the end time, clamped to [start + MIN_DUR, next.start] and ≤ duration. Returns the value used. */
-  setEnd(id: string, t: number): number {
+  setEnd(id: string, t: number, group?: string): number {
     const i = this.indexOf(id);
     const b = this.doc.blocks[i];
     const next = this.doc.blocks[i + 1];
     const hi = Math.min(next ? next.start : Infinity, this.duration);
     const v = r3(Math.max(Math.min(t, hi), b.start + MIN_DUR));
-    if (v !== b.end) this.#replace('timing', i, 1, [{ ...$state.snapshot(b), end: v } as Block]);
+    if (v !== b.end) this.#timing(i, { ...$state.snapshot(b), end: v } as Block, group);
     return this.doc.blocks[i].end;
   }
 
-  nudge(id: string, edge: Edge, delta: number): number {
+  /**
+   * Move one edge by `delta` seconds. Calls sharing a `group` (e.g. one long-press)
+   * become a single undo entry while nothing else happens in between.
+   */
+  nudge(id: string, edge: Edge, delta: number, group?: string): number {
     const b = this.block(id);
-    return edge === 'start' ? this.setStart(id, b.start + delta) : this.setEnd(id, b.end + delta);
+    return edge === 'start' ? this.setStart(id, b.start + delta, group) : this.setEnd(id, b.end + delta, group);
+  }
+
+  #timing(i: number, next: Block, group?: string): void {
+    if (group === undefined) this.#replace('timing', i, 1, [next]);
+    else this.#coalesce('timing', `group:${group}:${next.id}`, i, next, Infinity);
   }
 
   // ------------------------------------------------------------ structure
@@ -386,13 +442,41 @@ export class Editor {
       id: this.#newId(),
       start,
       end,
-      speaker: (prev ?? next)?.speaker ?? this.doc.speakers[0]?.id ?? 'A',
+      speaker: prev ? prev.speaker : next ? next.speaker : (this.doc.speakers[0]?.id ?? null),
       lang: (prev ?? next)?.lang ?? 'it',
       it: text.it ?? '',
       en: text.en ?? '',
     };
     this.#run('insert', [{ kind: 'blocks', index: i + 1, remove: [], insert: [blk] }]);
     return blk.id;
+  }
+
+  /**
+   * Copy a block (text, speaker; not word timings) to just after it: into the gap that
+   * follows (up to the block's own length), else by halving the block's time. Returns
+   * the copy's id, or null if neither fits.
+   */
+  duplicate(id: string): string | null {
+    const bs = this.doc.blocks;
+    const i = this.indexOf(id);
+    const b = $state.snapshot(bs[i]) as Block;
+    const next = bs[i + 1];
+    const gapEnd = Math.min(next ? next.start : Infinity, this.duration);
+    const copy: Block = { ...b, id: this.#newId() };
+    delete copy.words;
+    if (gapEnd - b.end >= MIN_DUR - 1e-9) {
+      copy.start = b.end;
+      copy.end = r3(Math.min(b.end + (b.end - b.start), gapEnd));
+      this.#run('duplicate', [{ kind: 'blocks', index: i + 1, remove: [], insert: [copy] }]);
+      return copy.id;
+    }
+    if (b.end - b.start < 2 * MIN_DUR) return null;
+    const mid = r3((b.start + b.end) / 2);
+    const first: Block = { ...b, end: mid };
+    if (b.words) first.words = b.words.filter((w) => (w[0] + w[1]) / 2 < mid);
+    copy.start = mid;
+    this.#replace('duplicate', i, 1, [first, copy]);
+    return copy.id;
   }
 
   #newId(): string {
@@ -402,57 +486,135 @@ export class Editor {
     return id;
   }
 
+  // ------------------------------------------------------------ export settings
+
+  /** Change export settings (undoable; quick repeats of the same keys, e.g. a slider, coalesce). */
+  setExport(change: Partial<ExportSettings>): void {
+    this.#setSettings('export', { export: { ...$state.snapshot(this.doc.export), ...change } }, change);
+  }
+
+  /** Change caption style (size, position, y); same rules as setExport. */
+  setStyle(change: Partial<CaptionStyle>): void {
+    this.#setSettings('style', { style: { ...$state.snapshot(this.doc.style), ...change } }, change);
+  }
+
+  #setSettings(part: keyof Settings, change: Partial<Settings>, keys: object): void {
+    const cur = $state.snapshot({ export: this.doc.export, style: this.doc.style }) as Settings;
+    const next = { ...cur, ...change };
+    if (JSON.stringify(next) === JSON.stringify(cur)) return;
+    const key = `${part}:${Object.keys(keys).sort().join(',')}`;
+    const now = Date.now();
+    const t = this.#typing;
+    if (t && t.key === key && t.cmd === this.#undo[this.#undo.length - 1] && now - t.since < COALESCE_MS) {
+      (t.cmd.patches[0] as Extract<Patch, { kind: 'settings' }>).insert[0] = clone(next);
+      Object.assign(this.doc, clone(next));
+      this.dirty = true;
+      return;
+    }
+    const cmd = this.#run(part, [{ kind: 'settings', index: 0, remove: [cur], insert: [clone(next)] }]);
+    this.#typing = { key, since: now, cmd };
+  }
+
   // ------------------------------------------------------------ speakers
 
   /**
-   * Set a block's speaker. With applyToFollowing, every later block that had the
-   * same speaker as this one also changes ("this voice from here on is X").
+   * Set a block's speaker (null: a plain note). With applyToFollowing, every later block
+   * that had the same speaker as this one also changes ("this voice from here on is X").
    */
-  setSpeaker(id: string, spk: string, opts: { applyToFollowing?: boolean } = {}): void {
-    this.#speaker(spk);
+  setSpeaker(id: string, spk: string | null, opts: { applyToFollowing?: boolean } = {}): void {
+    if (spk !== null) this.#speaker(spk);
+    const p = this.#speakerPatch(id, spk, !!opts.applyToFollowing);
+    if (p) this.#run(opts.applyToFollowing ? 'speaker-following' : 'speaker', [p]);
+  }
+
+  #speakerPatch(id: string, spk: string | null, following: boolean): Patch | null {
     const i = this.indexOf(id);
     const bs = this.doc.blocks;
     const old = bs[i].speaker;
-    const last = opts.applyToFollowing ? bs.length - 1 : i;
+    const last = following ? bs.length - 1 : i;
     let lastChanged = -1;
     for (let k = i; k <= last; k++) if (bs[k].speaker === old && old !== spk) lastChanged = k;
-    if (lastChanged === -1) return;
+    if (lastChanged === -1) return null;
     const span = $state.snapshot(bs.slice(i, lastChanged + 1)) as Block[];
     const next = span.map((b, k) => (k === 0 || b.speaker === old ? { ...b, speaker: spk } : b));
-    this.#replace(opts.applyToFollowing ? 'speaker-following' : 'speaker', i, span.length, next);
+    return { kind: 'blocks', index: i, remove: clone(span), insert: next };
   }
 
-  /** Add a speaker (next free letter id, next palette colour). Returns its id. */
-  addSpeaker(name?: string, color?: string): string {
+  /**
+   * Add a speaker (next free letter id, first unused palette colour). With `assign`, the
+   * new speaker is also set on that block (and optionally the following ones) in the same
+   * undo entry. Throws at MAX_SPEAKERS. Returns its id.
+   */
+  addSpeaker(name?: string, color?: string, assign?: { block: string; applyToFollowing?: boolean }): string {
     const sp = this.doc.speakers;
+    if (sp.length >= MAX_SPEAKERS) throw new Error(`at most ${MAX_SPEAKERS} speakers`);
     const used = new Set(sp.map((s) => s.id));
     let id = '';
     for (let n = 0; !id || used.has(id); n++) {
       id = String.fromCharCode(65 + (n % 26)) + (n >= 26 ? String(Math.floor(n / 26)) : '');
     }
-    const c = color ? normColor(color) : PALETTE[sp.length % PALETTE.length];
+    const colours = new Set(sp.map((s) => s.color));
+    const c = color ? normColor(color) : (PALETTE.find((p) => !colours.has(p)) ?? PALETTE[sp.length % PALETTE.length]);
     const s: Speaker = { id, name: cleanName(name) || `Speaker ${sp.length + 1}`, color: c };
-    this.#run('speaker-add', [{ kind: 'speakers', index: sp.length, remove: [], insert: [s] }]);
+    const patches: Patch[] = [{ kind: 'speakers', index: sp.length, remove: [], insert: [s] }];
+    const bp = assign && this.#speakerPatch(assign.block, id, !!assign.applyToFollowing);
+    if (bp) patches.push(bp);
+    this.#run('speaker-add', patches);
     return id;
   }
 
-  renameSpeaker(id: string, name: string): void {
+  /** Number of blocks using speaker `id`. */
+  speakerUses(id: string): number {
+    return this.doc.blocks.reduce((n, b) => n + (b.speaker === id ? 1 : 0), 0);
+  }
+
+  /**
+   * Remove a speaker. If any block uses it, `reassignTo` (another speaker id, or null for
+   * plain notes) is required and those blocks move to it, all in one undo entry.
+   */
+  deleteSpeaker(id: string, reassignTo?: string | null): void {
+    const i = this.#speaker(id);
+    if (reassignTo === id) throw new Error('reassign to another speaker');
+    if (typeof reassignTo === 'string') this.#speaker(reassignTo);
+    const patches: Patch[] = [];
+    this.doc.blocks.forEach((b, k) => {
+      if (b.speaker !== id) return;
+      if (reassignTo === undefined) throw new Error('speaker is in use');
+      const cur = $state.snapshot(b) as Block;
+      patches.push({ kind: 'blocks', index: k, remove: [cur], insert: [{ ...cur, speaker: reassignTo }] });
+    });
+    patches.push({ kind: 'speakers', index: i, remove: [$state.snapshot(this.doc.speakers[i]) as Speaker], insert: [] });
+    this.#run('speaker-delete', patches);
+  }
+
+  /** Rename (trimmed, at most MAX_NAME chars). `coalesce`: quick repeats (typing) are one undo entry. */
+  renameSpeaker(id: string, name: string, opts: { coalesce?: boolean } = {}): void {
     const n = cleanName(name);
     if (!n) throw new Error('speaker name is empty');
-    this.#setSpeakerField(id, { name: n }, 'speaker-rename');
+    this.#setSpeakerField(id, { name: n }, 'speaker-rename', opts.coalesce);
   }
 
-  /** Colour must be #rrggbb (upper case is accepted and stored lower case). */
-  recolourSpeaker(id: string, color: string): void {
-    this.#setSpeakerField(id, { color: normColor(color) }, 'speaker-colour');
+  /** Colour must be #rrggbb (upper case is accepted and stored lower case). `coalesce`: as renameSpeaker. */
+  recolourSpeaker(id: string, color: string, opts: { coalesce?: boolean } = {}): void {
+    this.#setSpeakerField(id, { color: normColor(color) }, 'speaker-colour', opts.coalesce);
   }
 
-  #setSpeakerField(id: string, change: Partial<Speaker>, label: string): void {
+  #setSpeakerField(id: string, change: Partial<Speaker>, label: string, coalesce = false): void {
     const i = this.#speaker(id);
     const cur = $state.snapshot(this.doc.speakers[i]) as Speaker;
     const next = { ...cur, ...change };
     if (next.name === cur.name && next.color === cur.color) return;
-    this.#run(label, [{ kind: 'speakers', index: i, remove: [cur], insert: [next] }]);
+    const key = `${label}:${id}`;
+    const now = Date.now();
+    const t = this.#typing;
+    if (coalesce && t && t.key === key && t.cmd === this.#undo[this.#undo.length - 1] && now - t.since < COALESCE_MS) {
+      (t.cmd.patches[0] as Extract<Patch, { kind: 'speakers' }>).insert[0] = clone(next);
+      Object.assign(this.doc.speakers[i], clone(next));
+      this.dirty = true;
+      return;
+    }
+    const cmd = this.#run(label, [{ kind: 'speakers', index: i, remove: [cur], insert: [next] }]);
+    if (coalesce) this.#typing = { key, since: now, cmd };
   }
 }
 
@@ -463,7 +625,7 @@ function normColor(color: string): string {
 }
 
 function cleanName(name: string | undefined): string {
-  return (name ?? '').replace(/\s+/gu, ' ').trim().slice(0, 40);
+  return (name ?? '').replace(/\s+/gu, ' ').trim().slice(0, MAX_NAME);
 }
 
 export function emptyDoc(): CaptionDoc {

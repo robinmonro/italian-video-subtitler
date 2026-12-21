@@ -8,7 +8,8 @@
 //   ?refuse=402|507        refuse the upload: budget_reached / disk_full (MOCK_COST_PCT ≥ 100 → 402)
 // The `X-Mock-Fail: <stage>[;noretry]` header on POST /api/uploads works like ?fail.
 // Processing advances one stage per GET /api/projects/:id, so tests are fast.
-// POST /api/projects/:id/retry restarts a retryable failure (not in the backend yet).
+// POST /api/uploads takes an optional `name` (file name → project `title`, as clean_title()).
+// POST /api/projects/:id/retry restarts a retryable failure → 202 {project_id, stage}.
 import { env } from '../env.ts';
 import { fail, type Ctx, type Reply, type Route, type Session } from '../types.ts';
 
@@ -76,6 +77,21 @@ export function findProject(session: Session, id: string): MockProject | undefin
 const newId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 22);
 const now = () => Date.now() / 1000;
 
+/** app/api/projects.py clean_title(): no extension, control chars or slashes; ≤ 80 chars. */
+function cleanTitle(name: unknown): string {
+  let text = (typeof name === 'string' ? name : '').replace(/[\x00-\x1f\x7f-\x9f/\\]+/g, ' ');
+  text = text.split(/\s+/).filter(Boolean).join(' ');
+  const dot = text.lastIndexOf('.');
+  if (dot !== -1) {
+    const stem = text.slice(0, dot).trim();
+    const ext = text.slice(dot + 1);
+    if (stem && ext.length > 0 && ext.length <= 5 && /^[\p{L}\p{N}]+$/u.test(ext)) text = stem;
+  }
+  return text.slice(0, 80).trim();
+}
+
+const retryableOf = (p: MockProject) => p.status === 'failed' && p.failRetryable;
+
 function header(ctx: Ctx, name: string): string | undefined {
   const v = ctx.headers[name];
   return Array.isArray(v) ? v[0] : v;
@@ -94,7 +110,7 @@ function toJson(p: MockProject) {
     fps: p.fps,
     hdr: p.hdr,
     error: p.error,
-    ...(p.status === 'failed' ? { retryable: p.failRetryable } : {}),
+    retryable: retryableOf(p),
     job: p.job,
     upload: p.upload
       ? { upload_id: p.upload.id, n_chunks: p.upload.nChunks, chunk_size: p.upload.chunkSize, size: p.upload.size }
@@ -162,6 +178,7 @@ const routes: Route[] = [
           created_at: p.created_at,
           expires_at: p.expires_at,
           duration: p.duration,
+          retryable: retryableOf(p),
           thumbnail: p.w ? `/api/projects/${p.id}/poster.jpg` : null,
         }));
       return { body: { projects: list } };
@@ -171,7 +188,7 @@ const routes: Route[] = [
     method: 'POST',
     path: '/api/uploads',
     async handle(ctx) {
-      const body = await ctx.json<{ size?: unknown; type?: unknown }>();
+      const body = await ctx.json<{ size?: unknown; type?: unknown; name?: unknown }>();
       const size = typeof body?.size === 'number' && Number.isInteger(body.size) ? body.size : 0;
       const type = typeof body?.type === 'string' ? body.type : '';
       if (size < 1) return fail(422, 'Invalid size.', 'invalid_body');
@@ -200,7 +217,7 @@ const routes: Route[] = [
       };
       const p: MockProject = {
         id: upload.projectId,
-        title: '',
+        title: cleanTitle(body?.name),
         status: 'uploading',
         created_at: t,
         expires_at: t + 24 * 3600,
@@ -314,7 +331,7 @@ const routes: Route[] = [
       p.failAt = null;
       p.error = null;
       setStage(p, at === 'ingesting' ? 'queued' : at);
-      return { body: toJson(p) };
+      return { status: 202, body: { project_id: p.id, stage: JOB_OF[p.status] ?? 'ingest' } };
     },
   },
   {

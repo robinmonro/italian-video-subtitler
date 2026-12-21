@@ -52,6 +52,9 @@ test('caption overlay matches the burn (subtitler_core.Renderer)', async ({ page
       },
       { w: W, h: H },
     );
+    // Caption-list follow mode scrolls the page; Chromium element shots of a sticky element
+    // then clip under the header. Shoot from the top.
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
     const shot = await page.getByTestId('video-stage').screenshot({ animations: 'disabled', caret: 'hide' });
