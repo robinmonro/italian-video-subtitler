@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "version": 1,
+  "speakers": [
+    { "id": "A", "name": "Marco", "color": "#142d78" },
+    { "id": "B", "name": "Giulia", "color": "#8c0a14" }
+  ],
+  "detected_speakers": true,
+  "blocks": [
+    { "id": "b0001", "start": 0.5, "end": 2.8, "speaker": "A", "lang": "it",
+      "it": "Ciao a tutti, sono Marco", "en": "Hi everyone, I'm Marco" },
+    { "id": "b0002", "start": 3.0, "end": 5.6, "speaker": "B", "lang": "it",
+      "it": "Oggi andiamo al mercato insieme", "en": "Today we're going to the market together" },
+    { "id": "b0003", "start": 6.0, "end": 8.4, "speaker": "A", "lang": "it",
+      "it": "Ieri ho visto {+gl}i amici -il a Roma>Milano", "en": "Yesterday I saw my friends in Milan" },
+    { "id": "b0004", "start": 8.6, "end": 9.8, "speaker": "B", "lang": "it",
+      "it": "Perfetto!", "en": "Perfect!" }
+  ],
+  "style": { "size": 1.0, "position": "bottom", "y": null },
+  "export": { "captions": "both", "aspect": "source", "fill": "blur", "fill_color": "#000000",
+              "fps": "source", "whatsapp": false }
+}

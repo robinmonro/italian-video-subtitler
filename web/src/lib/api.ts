@@ -96,6 +96,33 @@ export async function request<T = unknown>(
   return (type.includes('application/json') ? await res.json() : await res.text()) as T;
 }
 
+/**
+ * Conditional GET for polled resources. Sends `If-None-Match` when `etag` is given and
+ * returns `{ data: null }` on 304 (unchanged), else the parsed JSON and the new ETag.
+ */
+export async function getConditional<T>(
+  path: string,
+  etag: string | null,
+  signal?: AbortSignal,
+): Promise<{ data: T | null; etag: string | null }> {
+  let res: Response;
+  try {
+    res = await fetch(BASE + path, {
+      headers: etag ? { Accept: 'application/json', 'If-None-Match': etag } : { Accept: 'application/json' },
+      credentials: 'same-origin',
+      cache: 'no-store',
+      signal,
+    });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') throw e;
+    throw new ApiError(0, 'network', 'Network error — check your connection.');
+  }
+  if (res.status === 304) return { data: null, etag };
+  if (res.status === 401) onUnauthorized();
+  if (!res.ok) throw await toError(res);
+  return { data: (await res.json()) as T, etag: res.headers.get('ETag') };
+}
+
 export const api = {
   get: <T>(path: string, opts?: RequestOptions) => request<T>('GET', path, opts),
   post: <T>(path: string, body?: unknown, opts?: RequestOptions) =>

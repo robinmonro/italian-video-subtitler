@@ -1,21 +1,62 @@
 <script lang="ts">
+  // Editor shell (#/v/:id): loads the caption doc, then video + transport (sticky) and the
+  // caption list. Lazily loaded by App.svelte (own chunk).
+  import { api, ApiError } from '../lib/api';
+  import { Editor, type CaptionDoc } from '../lib/editor.svelte';
+  import { Player } from '../lib/player.svelte';
+  import CaptionList from '../components/CaptionList.svelte';
+  import Transport from '../components/Transport.svelte';
+  import VideoPane from '../components/VideoPane.svelte';
+
   let { id }: { id: string } = $props();
+
+  const editor = new Editor();
+  const player = new Player(editor);
+  let status: 'loading' | 'ready' | 'error' = $state('loading');
+  let error = $state('');
+  let selected: string | null = $state(null);
+
+  async function load() {
+    status = 'loading';
+    try {
+      editor.load(await api.get<CaptionDoc>(`/projects/${encodeURIComponent(id)}/captions`));
+      status = 'ready';
+    } catch (e) {
+      error = e instanceof ApiError ? e.message : 'Could not load the captions.';
+      status = 'error';
+    }
+  }
+  void load();
+
+  const base = $derived(`/api/projects/${encodeURIComponent(id)}`);
 </script>
 
 <main class="page">
   <h1 class="visually-hidden">Edit captions</h1>
   <div class="split">
-    <section class="sticky" aria-label="Video">
-      <!-- svelte-ignore a11y_media_has_caption -->
-      <video class="player" playsinline controls preload="metadata"></video>
-      <p class="muted">Video {id}</p>
+    <section class="sticky top" aria-label="Video">
+      <VideoPane
+        {editor}
+        {player}
+        src={`${base}/proxy.mp4`}
+        poster={`${base}/poster.jpg`}
+        compact={selected !== null}
+      />
+      <Transport {player} />
     </section>
     <section aria-label="Captions">
-      <ol class="blocks">
-        <li class="block"><span class="chip">A</span> 0:10.1 Ciao a tutti<br /><span class="muted">Hi everyone</span></li>
-      </ol>
+      {#if status === 'loading'}
+        <p class="muted" aria-busy="true">Loading captions…</p>
+      {:else if status === 'error'}
+        <div role="alert">
+          <p>{error}</p>
+          <button class="btn" type="button" onclick={load}>Retry</button>
+        </div>
+      {:else}
+        <CaptionList {editor} {player} bind:selected />
+      {/if}
       <div class="actions">
-        <button class="btn" type="button">Speakers</button>
+        <button class="btn" type="button" disabled>Speakers</button>
         <a class="btn btn-primary" href="#/v/{id}/export/new">Export ▸</a>
       </div>
     </section>
@@ -23,31 +64,14 @@
 </main>
 
 <style>
-  .player {
-    width: 100%;
-    max-height: 60vh;
-    background: #000;
-    border-radius: var(--radius-md);
-  }
-  .blocks {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 var(--space-4);
-  }
-  .block {
-    padding: var(--space-3);
-    border-bottom: 1px solid var(--border);
-  }
-  .chip {
-    display: inline-grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: var(--radius-pill);
-    background: var(--spk-1);
-    color: #fff;
-    font-weight: 700;
-    font-size: var(--text-sm);
+  /* Portrait: video + transport stick under the header; the list scrolls beneath. */
+  @media (max-width: 767.98px) {
+    .top {
+      position: sticky;
+      top: var(--header-h);
+      z-index: 5;
+      background: var(--bg);
+    }
   }
   .actions {
     display: flex;
