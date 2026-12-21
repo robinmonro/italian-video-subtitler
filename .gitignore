@@ -28,3 +28,7 @@ output/
 # Web app local venv + data dir
 .venv-web/
 .data/
+
+# Web frontend
+web/node_modules/
+web/dist/
