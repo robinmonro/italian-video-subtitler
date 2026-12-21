@@ -8,3 +8,7 @@ ignore = ["SIM905"]
 [lint.flake8-bugbear]
 # FastAPI dependency markers are meant to sit in parameter defaults.
 extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Header", "fastapi.Cookie"]
+
+[lint.per-file-ignores]
+# One import line per router keeps parallel additions conflict-free.
+"app/api/__init__.py" = ["I001"]

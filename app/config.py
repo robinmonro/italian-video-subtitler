@@ -134,9 +134,12 @@ class Settings:
     web_dist: Path
     retention_hours: int = 24
     max_upload_mb: int = 500
+    upload_chunk_bytes: int = 8 * 1024 * 1024  # not env-configurable; tests shrink it
     max_duration_s: int = 180
     monthly_cap_aud: float = 50.0
     fx_usd_aud_fallback: float = 1.55
+    hosting_usd_month: float = 5.0  # used when Railway usage can't be read (Hobby base)
+    railway_project_id: str = ""  # RAILWAY_PROJECT_ID, injected by Railway at runtime
     claude_model: str = "claude-sonnet-5-5"
     claude_prices: dict[str, dict[str, float]] = field(
         default_factory=lambda: load_claude_prices({}), hash=False, compare=False
@@ -185,6 +188,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         max_duration_s=_int(env, "MAX_DURATION_S", 180, minimum=1),
         monthly_cap_aud=_float(env, "MONTHLY_CAP_AUD", 50.0),
         fx_usd_aud_fallback=_float(env, "FX_USD_AUD_FALLBACK", 1.55),
+        hosting_usd_month=_float(env, "HOSTING_USD_MONTH", 5.0),
+        railway_project_id=env.get("RAILWAY_PROJECT_ID", "").strip(),
         claude_model=claude_model,
         claude_prices=claude_prices,
         assemblyai_usd_per_hour=_float(env, "ASSEMBLYAI_USD_PER_HOUR", 0.23),
