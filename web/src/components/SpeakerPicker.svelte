@@ -97,77 +97,131 @@
   <div class="inner">
     <div class="head">
       <h2 id="spk-pick-title">Speaker</h2>
-      <button class="btn" type="button" onclick={() => dlg.close()}>Close</button>
+      <button class="btn btn-ghost btn-icon close" type="button" aria-label="Close" onclick={() => dlg.close()}
+        ><Icon name="close" /></button
+      >
     </div>
     <ul class="opts">
       {#each speakers as s (s.id)}
         <li>
-          <button class="btn opt" type="button" aria-pressed={block.speaker === s.id} onclick={() => pick(s.id)}>
-            <span class="chip" style:background={s.color} aria-hidden="true">{initials(s)}</span>
+          <button class="btn btn-ghost opt" type="button" aria-pressed={block.speaker === s.id} onclick={() => pick(s.id)}>
+            <span class={['spk', { two: initials(s).length > 1 }]} style:background-color={s.color} aria-hidden="true"
+              >{initials(s)}</span
+            >
             <span class="name">{s.name || s.id}</span>
             {#if block.speaker === s.id}<span class="tick"><Icon name="check" /></span>{/if}
           </button>
         </li>
       {/each}
       <li>
-        <button class="btn opt" type="button" aria-pressed={block.speaker === null} onclick={() => pick(null)}>
-          <span class="chip none" aria-hidden="true">–</span>
+        <button class="btn btn-ghost opt" type="button" aria-pressed={block.speaker === null} onclick={() => pick(null)}>
+          <span class="spk none" aria-hidden="true">–</span>
           <span class="name">No speaker (plain note)</span>
           {#if block.speaker === null}<span class="tick"><Icon name="check" /></span>{/if}
         </button>
       </li>
     </ul>
     <details class="more" bind:open={more}>
-      <summary class="btn">More</summary>
+      <summary class="btn btn-ghost"><span class="disc"><Icon name="chevron-right" size={18} /></span>More options</summary>
       <div class="extras">
-        <label class="check">
-          <input type="checkbox" checked={following} onchange={(e) => setFollowing(e.currentTarget.checked)} />
-          <span>Apply to following lines</span>
-        </label>
-        <p class="muted hint">Also changes later lines that have this line's current speaker.</p>
-        <button class="btn" type="button" disabled={full} onclick={addNew}>New speaker…</button>
-        {#if full}<p class="muted hint">Up to {MAX_SPEAKERS} speakers.</p>{/if}
+        <div>
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={following}
+              aria-describedby="spk-following-hint"
+              onchange={(e) => setFollowing(e.currentTarget.checked)}
+            />
+            <span>Apply to following lines</span>
+          </label>
+          <p class="hint indent" id="spk-following-hint">Also changes later lines that have this line’s current speaker.</p>
+        </div>
+        <button class="btn new" type="button" disabled={full} onclick={addNew}><Icon name="plus" size={18} />New speaker…</button>
+        {#if full}<p class="hint">Up to {MAX_SPEAKERS} speakers.</p>{/if}
       </div>
     </details>
   </div>
 </dialog>
 
 <style>
+  /* Bottom sheet on phones, centred dialog from 768 px. Raised surface, no border. */
   .sheet {
     margin: auto auto 0;
     width: 100%;
     max-width: 34rem;
     max-height: 92dvh;
     padding: 0;
-    border: 1px solid var(--border);
-    border-bottom: 0;
+    border: 0;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     background: var(--surface-3);
     color: var(--text);
+    box-shadow: var(--shadow-2);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
   .sheet::backdrop {
     background: var(--scrim);
   }
+  /* Enter: slides up from the bottom edge (drawer curve); reduced motion: fade (--motion 0
+     zeroes the travel and turns the start opacity to 0). */
+  .sheet[open] {
+    transition:
+      translate var(--dur-sheet) var(--ease-drawer),
+      opacity var(--dur-sheet) var(--ease-out);
+  }
+  .sheet[open]::backdrop {
+    transition: opacity var(--dur-sheet) var(--ease-out);
+  }
+  @starting-style {
+    .sheet[open] {
+      translate: 0 calc(100% * var(--motion));
+      opacity: var(--motion);
+    }
+    .sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+  @media (min-width: 768px) {
+    .sheet {
+      margin: auto;
+      border-radius: var(--radius-lg);
+    }
+    .sheet[open] {
+      transition:
+        scale var(--dur-pop) var(--ease-out),
+        opacity var(--dur-pop) var(--ease-out);
+    }
+    @starting-style {
+      .sheet[open] {
+        translate: none;
+        scale: calc(1 - 0.04 * var(--motion));
+        opacity: 0;
+      }
+    }
+  }
   .inner {
     display: grid;
-    gap: var(--space-3);
-    padding: var(--space-4);
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-3) var(--space-4);
     padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
   }
   .head {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    padding-inline-start: var(--space-2);
   }
   h2 {
     margin: 0;
     font-size: var(--text-lg);
   }
+  .close {
+    color: var(--text-muted);
+    margin-inline-end: calc(-1 * var(--space-1));
+  }
   .opts {
     display: grid;
-    gap: var(--space-2);
+    gap: 2px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -175,16 +229,17 @@
   .opt {
     --press-scale: 1; /* full-width menu row */
     width: 100%;
+    min-height: 3rem;
     justify-content: flex-start;
     gap: var(--space-3);
-    padding: var(--space-1) var(--space-3);
+    padding: 0 var(--space-2);
+    font-weight: 400;
   }
   .opt[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: var(--surface-2);
+    background: var(--accent-soft);
     font-weight: 600;
   }
-  .chip {
+  .spk {
     flex: none;
     display: inline-grid;
     place-items: center;
@@ -195,30 +250,58 @@
     font-weight: 700;
     font-size: var(--text-sm);
   }
-  .chip.none {
-    background: var(--surface-2);
-    color: var(--text);
-    border: 1px dashed var(--border);
+  .spk.two {
+    font-size: var(--text-xs);
+    letter-spacing: -0.02em;
+  }
+  .spk.none {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1.5px dashed var(--border-strong);
   }
   .name {
     flex: 1;
+    min-width: 0;
+    overflow: hidden;
     text-align: left;
+    text-overflow: ellipsis;
   }
   .tick {
     display: inline-flex;
     color: var(--accent);
   }
+  .more {
+    border-top: 1px solid var(--border-subtle);
+    padding-top: var(--space-2);
+  }
   .more summary {
     list-style: none;
-    width: 100%;
+    justify-content: flex-start;
+    gap: var(--space-1);
+    padding-inline: var(--space-1) var(--space-3);
+    color: var(--text-muted);
   }
   .more summary::-webkit-details-marker {
     display: none;
   }
+  .more[open] summary {
+    color: var(--text);
+  }
+  .disc {
+    display: inline-flex;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .disc {
+      transition: rotate var(--dur) var(--ease-out);
+    }
+  }
+  .more[open] .disc {
+    rotate: 90deg;
+  }
   .extras {
     display: grid;
-    gap: var(--space-2);
-    padding-top: var(--space-2);
+    gap: var(--space-3);
+    padding: 0 var(--space-2);
   }
   .check {
     display: flex;
@@ -234,8 +317,18 @@
     margin: 0;
     accent-color: var(--accent);
   }
+  .indent {
+    margin-top: calc(-1 * var(--space-2));
+    padding-inline-start: calc(1.375rem + var(--space-3));
+  }
   .hint {
     margin: 0;
+    color: var(--text-muted);
     font-size: var(--text-sm);
+  }
+  .new {
+    justify-self: start;
+    gap: var(--space-2);
+    padding-inline: var(--space-3) var(--space-4);
   }
 </style>

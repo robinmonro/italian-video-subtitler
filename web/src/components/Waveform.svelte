@@ -37,6 +37,8 @@
 </script>
 
 <script lang="ts">
+  import { prefersReducedMotion } from 'svelte/motion';
+  import { quintOut } from 'svelte/easing';
   import { MIN_DUR, type Block, type Edge, type Editor } from '../lib/editor.svelte';
   import { fmtTime } from '../lib/overlay';
   import Icon from './Icon.svelte';
@@ -62,10 +64,42 @@
   /** A pointer that moves less than this (px) is a tap. */
   const TAP_PX = 8;
 
-  let open = $state(rememberedOpen ?? (typeof matchMedia === 'function' && matchMedia('(min-width: 1200px)').matches));
+  const startOpen = rememberedOpen ?? (typeof matchMedia === 'function' && matchMedia('(min-width: 1200px)').matches);
+  let open = $state(startOpen);
   $effect(() => {
     rememberedOpen = open;
   });
+
+  // Disclosure motion: the summary toggles `open` itself so closing can animate before the
+  // <details> hides its content; `shown` drives the body. Opened from outside (e.g. tests
+  // setting .open), the body just appears.
+  let shown = $state(startOpen);
+  $effect(() => {
+    shown = open;
+  });
+  function toggle(e: MouseEvent) {
+    e.preventDefault();
+    if (!open) {
+      open = true;
+      shown = true;
+    } else if (shown) shown = false; // outroend closes the details
+  }
+
+  /** A motion token in ms (app.css; reduced motion shortens them there). */
+  function ms(name: string, fallback: number): number {
+    const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
+    return Number.isFinite(v) ? v : fallback;
+  }
+  /** Height reveal with a fade; exits faster; reduced motion = fade only. */
+  function reveal(node: HTMLElement, { out = false }: { out?: boolean } = {}) {
+    const h = node.offsetHeight;
+    const still = prefersReducedMotion.current;
+    return {
+      duration: ms(out ? '--dur-fast' : '--dur', out ? 120 : 200),
+      easing: quintOut,
+      css: (t: number) => (still ? `opacity: ${t}` : `height: ${t * h}px; opacity: ${t}; overflow: clip`),
+    };
+  }
 
   let peaks: Peaks | null = $state(null);
   let status: 'loading' | 'ready' | 'missing' = $state('loading');
@@ -147,11 +181,11 @@
     const x = (t: number) => ((t - t0) / span) * W;
     g.clearRect(0, 0, W, H);
 
+    // Neighbouring captions, faint (the open block's selection is the .sel element).
     for (const b of editor.doc.blocks) {
-      if (b.end < t0 || b.start > t0 + span) continue;
-      const cur = b.id === id;
-      g.globalAlpha = cur ? 0.18 : 0.07;
-      g.fillStyle = cur ? accent : ink;
+      if (b.id === id || b.end < t0 || b.start > t0 + span) continue;
+      g.globalAlpha = 0.06;
+      g.fillStyle = ink;
       g.fillRect(x(b.start), 0, x(b.end) - x(b.start), H);
     }
 
@@ -169,7 +203,7 @@
         if (!v) continue;
         const h = Math.max(dpr, (v / 255) * (H - 4 * dpr));
         const inside = ta >= block.start && ta < block.end;
-        g.globalAlpha = inside ? 0.9 : 0.45;
+        g.globalAlpha = inside ? 0.85 : 0.4;
         g.fillStyle = inside ? accent : muted;
         g.fillRect(px, mid - h / 2, Math.max(1, step - dpr / 2), h);
       }
@@ -284,17 +318,29 @@
 </script>
 
 <details class="fine" bind:open data-testid="fine-timing">
-  <summary class="btn"><span class="disc"><Icon name="chevron-right" size={18} /></span>Fine timing</summary>
-  {#if open}
-    <div class="body">
+  <summary class={['btn btn-ghost btn-sm', { on: shown }]} onclick={toggle}
+    ><span class="disc"><Icon name="chevron-right" size={18} /></span>Fine timing</summary
+  >
+  {#if shown}
+    <div class="body" in:reveal out:reveal={{ out: true }} onoutroend={() => (open = false)}>
       <div class="zoom">
-        <span class="muted hint">Drag the edges, or tap to seek</span>
-        <button class="btn" type="button" aria-label="Zoom out" disabled={zoom <= MIN_ZOOM} onclick={() => setZoom(zoom / 1.5)}
-          ><Icon name="minus" size={18} /></button
-        >
-        <button class="btn" type="button" aria-label="Zoom in" disabled={zoom >= MAX_ZOOM} onclick={() => setZoom(zoom * 1.5)}
-          ><Icon name="plus" size={18} /></button
-        >
+        <span class="hint">Drag the edges, or tap to seek</span>
+        <div class="zoom-btns">
+          <button
+            class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            aria-label="Zoom out"
+            disabled={zoom <= MIN_ZOOM}
+            onclick={() => setZoom(zoom / 1.5)}><Icon name="minus" size={18} /></button
+          >
+          <button
+            class="btn btn-ghost btn-sm btn-icon"
+            type="button"
+            aria-label="Zoom in"
+            disabled={zoom >= MAX_ZOOM}
+            onclick={() => setZoom(zoom * 1.5)}><Icon name="plus" size={18} /></button
+          >
+        </div>
       </div>
       <div
         class="wave"
@@ -304,6 +350,12 @@
         {@attach measure}
         {@attach wheel}
       >
+        <div
+          class="sel"
+          aria-hidden="true"
+          style:left="{clampPct(pct(block.start))}%"
+          style:right="{100 - clampPct(pct(block.end))}%"
+        ></div>
         <canvas
           bind:this={canvas}
           aria-hidden="true"
@@ -364,28 +416,41 @@
 </details>
 
 <style>
+  /* Disclosure row: quiet, left-aligned; the chevron turns as it opens. */
   .fine summary {
-    width: 100%;
-    justify-content: flex-start;
+    list-style: none;
     gap: var(--space-1);
-    padding-left: var(--space-2);
+    margin-inline-start: calc(-1 * var(--space-2));
+    padding-inline: var(--space-1) var(--space-3);
+    color: var(--text-muted);
+  }
+  .fine summary::-webkit-details-marker {
+    display: none;
+  }
+  .fine summary.on {
+    color: var(--text);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fine summary:hover {
+      color: var(--text);
+    }
   }
   .disc {
     display: inline-flex;
   }
   @media (prefers-reduced-motion: no-preference) {
     .disc {
-      transition: transform var(--dur-fast) var(--ease);
+      transition: rotate var(--dur) var(--ease-out);
     }
   }
-  .fine[open] .disc {
-    transform: rotate(90deg);
+  .on .disc {
+    rotate: 90deg;
   }
   .body {
     overflow-x: clip; /* handles at the view edges must not widen the page */
     display: grid;
-    gap: var(--space-2);
-    margin-top: var(--space-2);
+    gap: var(--space-1);
+    padding-top: var(--space-1); /* padding, not margin: the reveal measures this box */
   }
   .zoom {
     display: flex;
@@ -394,12 +459,15 @@
   }
   .hint {
     flex: 1;
+    color: var(--text-muted);
     font-size: var(--text-sm);
   }
-  .zoom .btn {
-    width: 3rem;
-    padding: 0;
-    font-size: var(--text-lg);
+  .zoom-btns {
+    display: flex;
+    margin-inline-end: calc(-1 * var(--space-2));
+  }
+  .zoom-btns .btn {
+    color: var(--text-muted);
   }
   .wave {
     position: relative;
@@ -407,12 +475,21 @@
     /* Room for the outer halves of the handles, so edge handles stay grabbable. */
     margin: 0 var(--space-5);
     border-radius: var(--radius-sm);
-    background: var(--bg);
+    background: var(--fill-1);
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
   }
+  /* The open block's span: tint behind the peaks, between the handles. */
+  .sel {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: var(--accent-soft);
+    pointer-events: none;
+  }
   canvas {
+    position: relative; /* paints above .sel */
     display: block;
     width: 100%;
     height: 100%;
@@ -425,6 +502,7 @@
     display: grid;
     place-items: center;
     margin: 0;
+    color: var(--text-muted);
     font-size: var(--text-sm);
     pointer-events: none;
   }
@@ -434,12 +512,14 @@
     bottom: 0;
     width: 2px;
     margin-left: -1px;
-    background: var(--danger);
+    border-radius: 1px;
+    background: var(--text);
     pointer-events: none;
   }
   .playhead.off {
     display: none;
   }
+  /* Handles: a 44 px hit area outside the block; visually a 2 px edge line + a grip tab. */
   .handle {
     position: absolute;
     top: 0;
@@ -457,7 +537,7 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    width: 3px;
+    width: 2px;
     background: var(--accent);
   }
   .handle.start::before {
@@ -470,24 +550,35 @@
     content: '';
     position: absolute;
     top: 50%;
-    width: 12px;
-    height: 32px;
-    margin-top: -16px;
-    border-radius: var(--radius-sm);
+    width: 10px;
+    height: 28px;
+    margin-top: -14px;
+    border-radius: var(--radius-pill);
     background: var(--accent);
+    box-shadow: var(--shadow-1);
   }
   .handle.start::after {
-    right: 0;
+    right: -1px;
     border-top-right-radius: 0;
     border-bottom-right-radius: 0;
   }
   .handle.end::after {
-    left: 0;
+    left: -1px;
     border-top-left-radius: 0;
     border-bottom-left-radius: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .handle::after {
+      transition: scale var(--dur-press) var(--ease-out);
+    }
+    /* Grip grows a touch while held (feedback on press, not on release). */
+    .handle:active::after {
+      scale: 1.15;
+    }
   }
   .handle:focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: -2px;
+    border-radius: var(--radius-sm);
   }
 </style>
