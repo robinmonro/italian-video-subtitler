@@ -19,6 +19,10 @@ async function openBlock(page: Page, text: RegExp) {
 async function openFine(page: Page) {
   await fine(page).locator('summary').click();
   await expect(wave(page)).toBeVisible();
+  // Let the height/opacity reveal finish: geometry is still changing while it runs.
+  await fine(page).evaluate((el) =>
+    Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))),
+  );
 }
 
 /** Pixels per second of the current (frozen-at-drag-start) view. */
