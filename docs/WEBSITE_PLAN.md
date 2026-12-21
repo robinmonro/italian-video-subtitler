@@ -88,7 +88,7 @@ VideoToolbox, stills). They are imported lazily.
 Caption document (the editor edits this; `it` is the existing markup string, checked with `parse_it()` on save):
 ```json
 {"schema":1,"version":7,
- "speakers":[{"id":"A","name":"Speaker 1","color":"#142D78"}],"detected_speakers":true,
+ "speakers":[{"id":"A","name":"Speaker 1","color":"#142D78"}],"detected_speakers":false,
  "blocks":[{"id":"b7f3","start":2.0,"end":6.0,"speaker":"A","lang":"it",
             "it":"ho visto {+gl}i{-l} amici","en":"I saw the friends",
             "words":[[2.0,2.3,"ho"]]}],
