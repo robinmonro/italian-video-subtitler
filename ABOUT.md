@@ -76,4 +76,4 @@ No speaker + empty IT = plain white note for viewers. Full spec: `SUBS_HEADER` i
 ## Status
 
 Working CLI. Next: a hosted website on Railway (upload ≤ 3 min video -> review/edit captions ->
-download burned-in video). Plan: `docs/WEBSITE_PLAN.md` (when written).
+download burned-in video). Plan (draft, not built): `docs/WEBSITE_PLAN.md`.
