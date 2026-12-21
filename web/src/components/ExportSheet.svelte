@@ -388,8 +388,8 @@
   }
   .seg-item:has(input:focus-visible),
   .toggle:has(input:focus-visible) .switch {
-    outline: 3px solid var(--focus);
-    outline-offset: -3px;
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
   }
   .render {
     font-size: var(--text-lg);
@@ -474,7 +474,11 @@
     border-radius: 50%;
     background: var(--bg);
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
-    transition: transform var(--dur-fast) var(--ease);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .switch::after {
+      transition: transform var(--dur-fast) var(--ease);
+    }
   }
   .toggle:has(input:checked) .switch {
     background: var(--accent);

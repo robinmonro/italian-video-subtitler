@@ -73,6 +73,8 @@ caption text, or the marks lose meaning; UI status always carries an icon or tex
 | Editor | `views/Editor.svelte`, `VideoPane`, `CaptionOverlay`, `Transport`, `CaptionList`, `BlockEditor`, `Waveform`, `SpeakerPicker`, `SpeakersSheet`, `HistoryButtons`, `SaveStatus`, `UndoToast`, `ConflictDialog`, `ShortcutsDialog` | phone: sticky video + list; ≥ 768 px: two columns |
 | Export | `ExportSheet.svelte`, `views/Export.svelte` | bottom sheet (`<dialog>`), then render progress → Download / Share |
 
+Icons (P0.3): `components/Icon.svelte`, 22 inline SVGs (24 grid, 1.75 stroke, `currentColor`, `aria-hidden`); 18 px in compact buttons, 20 default, 22 transport. No Unicode glyphs as icons; the block range keeps a text "→" (E2E asserts it).
+
 Interaction base (P0.4, `app.css`): every `button`/`summary`/`[role=button]`/`.btn` gets press scale, `touch-action: manipulation`, no text selection; hover only under `(hover: hover) and (pointer: fine)`.
 
 Shared classes in `app.css`: `.tnum`, `.btn`, `.btn-primary`, `.btn-block`, `.field`, `.muted`,
@@ -98,17 +100,17 @@ What makes the UI feel unfinished today (fixes are in the polish plan):
 - No identity: plain text header, blank favicon (`data:,`), no `theme-color`, no home-screen icon.
 - Every control is the same bordered grey box; hierarchy comes only from size. Block editor is a
   grid of boxes; error notice uses a side-stripe border (an "AI tell").
-- Unicode glyphs as icons (▾ ▸ ⋯ ⇤ ⇥ × ↓); the "⋯ More" icon wraps above its label on phones.
 - Phone editor: portrait video sits in a wide letterboxed frame (~40 % black bars); "Saved" and
   Undo/Redo take a whole row; transport buttons are heavy.
 - Desktop editor: Speakers/Export float under the list; "Keyboard shortcuts" is cut off at the
   bottom; header padding doesn't line up with the content edge.
 - Login/Name: form floats top-left with no context; Continue looks disabled until typing.
-- Empty state is a generic dashed box; card meta has a spacing glitch ("0:43 ·expires").
+- Empty state is a generic dashed box.
 - No motion: sheets and toasts appear instantly. (Reduced motion now reduces instead of zeroing: P0.4.)
 - Straight quotes in copy ("Couldn't"); no `text-wrap: balance`.
 
 ## 7. Decision log
 
 - 2026-12-21: front-end craft guide + screenshot loop (`npm run shots`) added; polish plan written.
+- 2026-12-21: P0.3 icon set, P0.4 interaction base layer.
 - 2026-12-21: direction Quiet Studio; no Italian theming; system UI + Schibsted Grotesk display; one render-ready celebration.

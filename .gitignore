@@ -45,3 +45,6 @@ web/playwright-report-real/
 web/.lighthouseci/
 web/screenshots/
 web/test-results-shots/
+
+# Agent worktrees
+.claude/worktrees/

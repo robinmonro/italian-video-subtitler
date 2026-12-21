@@ -4,6 +4,7 @@
   import { ApiError } from '../lib/api';
   import { downloadUrl, exportOf, getRender, renderError, startRender, type RenderStatus } from '../lib/renders';
   import { router } from '../lib/router.svelte';
+  import Icon from '../components/Icon.svelte';
 
   let { id, rid }: { id: string; rid: string } = $props();
 
@@ -115,7 +116,7 @@
 </script>
 
 <main class="page page-narrow">
-  <a class="btn" href={editorHref}>‹ Back to editor</a>
+  <a class="btn back" href={editorHref}><Icon name="chevron-left" />Back to editor</a>
   <h1>Export</h1>
 
   {#if gone}
@@ -136,9 +137,9 @@
   {:else if phase === 'done'}
     <p class="done" role="status">Your video is ready.</p>
     <div class="actions">
-      <a class="btn btn-primary btn-block" href={downloadUrl(rid)} download data-testid="download">Download</a>
+      <a class="btn btn-primary btn-block" href={downloadUrl(rid)} download data-testid="download"><Icon name="download" />Download</a>
       {#if shareFile}
-        <button class="btn btn-block" type="button" onclick={share}>Share</button>
+        <button class="btn btn-block" type="button" onclick={share}><Icon name="share" />Share</button>
       {/if}
       {#if shareError}<p class="error" role="alert">{shareError}</p>{/if}
       <a class="btn btn-block" href={editorHref}>Back to editor</a>
@@ -154,6 +155,10 @@
 <style>
   h1 {
     margin-top: var(--space-4);
+  }
+  .back {
+    gap: var(--space-1);
+    padding-left: var(--space-2);
   }
   .bar {
     width: 100%;

@@ -8,6 +8,7 @@
   import { Player } from '../lib/player.svelte';
   import CaptionList from '../components/CaptionList.svelte';
   import HistoryButtons from '../components/HistoryButtons.svelte';
+  import Icon from '../components/Icon.svelte';
   import ConflictDialog from '../components/ConflictDialog.svelte';
   import SaveStatus from '../components/SaveStatus.svelte';
   import ExportSheet from '../components/ExportSheet.svelte';
@@ -121,7 +122,7 @@
       <SaveStatus {autosave} />
       <div class="toolbar">
         <button class="btn keys-btn" type="button" aria-haspopup="dialog" onclick={openHelp}>
-          <span aria-hidden="true">⌨</span> Keyboard shortcuts
+          <Icon name="keyboard" /> Keyboard shortcuts
         </button>
         <HistoryButtons {editor} />
       </div>
@@ -151,7 +152,7 @@
           type="button"
           bind:this={exportBtn}
           disabled={status !== 'ready'}
-          onclick={() => (exportOpen = true)}>Export ▸</button
+          onclick={() => (exportOpen = true)}>Export<Icon name="chevron-right" size={18} /></button
         >
       </div>
     </section>
@@ -238,5 +239,9 @@
     display: flex;
     justify-content: space-between;
     gap: var(--space-3);
+  }
+  .actions .btn-primary {
+    gap: var(--space-1);
+    padding-right: var(--space-3); /* trailing chevron: optically even padding */
   }
 </style>

@@ -3,6 +3,7 @@
   // and opens the editor once the project is ready.
   import { ApiError, api, getConditional } from '../lib/api';
   import { router } from '../lib/router.svelte';
+  import Icon from '../components/Icon.svelte';
   import { RETRY_STATUS, errorCode, titleOf, type Project, type ProjectStatus, type RetryResult } from '../lib/projects';
 
   let { id }: { id: string } = $props();
@@ -126,7 +127,9 @@
       {#each STAGES as label, i (label)}
         {const state = $derived(i < stage ? 'done' : i === stage ? (status === 'failed' ? 'failed' : 'current') : 'todo')}
         <li class={state} aria-current={state === 'current' ? 'step' : undefined} data-state={state}>
-          <span class="dot" aria-hidden="true">{state === 'done' ? '✓' : state === 'failed' ? '!' : ''}</span>
+          <span class="dot" aria-hidden="true"
+            >{#if state === 'done'}<Icon name="check" size={18} />{:else if state === 'failed'}<Icon name="alert" size={18} />{/if}</span
+          >
           <span class="label">
             {label}
             {#if state === 'current' && status && status !== 'uploading' && progress > 0}
@@ -196,8 +199,9 @@
     height: 28px;
     border-radius: 50%;
     border: 2px solid var(--border);
-    font-size: var(--text-sm);
-    font-weight: 700;
+  }
+  .dot :global(.icon) {
+    stroke-width: 2.5;
   }
   .done .dot {
     background: var(--ok);

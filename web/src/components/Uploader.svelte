@@ -3,6 +3,7 @@
   import { api } from '../lib/api';
   import { router } from '../lib/router.svelte';
   import { checkFile, dropResume, uploadErrorMessage, uploadFile } from '../lib/upload';
+  import Icon from './Icon.svelte';
 
   let { onchange }: { onchange?: () => void } = $props();
 
@@ -77,7 +78,7 @@
 
 <div class="uploader">
   <label class={["btn btn-primary btn-block upload", { disabled }]} aria-disabled={disabled}>
-    {#if phase === 'checking'}Checking video…{:else if busy}Uploading…{:else}Upload video{/if}
+    {#if phase === 'checking'}Checking video…{:else if busy}Uploading…{:else}<Icon name="upload" />Upload video{/if}
     <input
       class="visually-hidden"
       type="file"
@@ -116,7 +117,7 @@
     cursor: pointer;
   }
   .upload:focus-within {
-    outline: 3px solid var(--focus);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
   .upload.disabled {

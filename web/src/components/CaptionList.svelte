@@ -10,6 +10,7 @@
   import { initials } from '../lib/speakers';
   import type { Player } from '../lib/player.svelte';
   import BlockEditor from './BlockEditor.svelte';
+  import Icon from './Icon.svelte';
   import UndoToast from './UndoToast.svelte';
 
   let {
@@ -218,7 +219,7 @@
 
 {#if !follow && selected === null && editor.doc.blocks.length}
   <button class="btn btn-primary jump" type="button" onclick={jumpToNow}>
-    Jump to now <span aria-hidden="true">{nowAbove ? '↑' : '↓'}</span>
+    Jump to now <Icon name={nowAbove ? 'chevron-up' : 'chevron-down'} size={18} />
   </button>
 {/if}
 
@@ -242,6 +243,7 @@
     border-left-color: transparent;
   }
   .row {
+    --press-scale: 1; /* tapped constantly: no press scale (FRONTEND_GUIDE §2) */
     display: flex;
     gap: var(--space-2);
     align-items: flex-start;

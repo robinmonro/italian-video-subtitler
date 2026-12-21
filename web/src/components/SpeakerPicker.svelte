@@ -23,6 +23,7 @@
   // lines" and "New speaker…". Every change is one undo entry.
   import { MAX_SPEAKERS, type Block, type Editor } from '../lib/editor.svelte';
   import { initials } from '../lib/speakers';
+  import Icon from './Icon.svelte';
 
   let {
     editor,
@@ -104,7 +105,7 @@
           <button class="btn opt" type="button" aria-pressed={block.speaker === s.id} onclick={() => pick(s.id)}>
             <span class="chip" style:background={s.color} aria-hidden="true">{initials(s)}</span>
             <span class="name">{s.name || s.id}</span>
-            {#if block.speaker === s.id}<span class="tick" aria-hidden="true">✓</span>{/if}
+            {#if block.speaker === s.id}<span class="tick"><Icon name="check" /></span>{/if}
           </button>
         </li>
       {/each}
@@ -112,7 +113,7 @@
         <button class="btn opt" type="button" aria-pressed={block.speaker === null} onclick={() => pick(null)}>
           <span class="chip none" aria-hidden="true">–</span>
           <span class="name">No speaker (plain note)</span>
-          {#if block.speaker === null}<span class="tick" aria-hidden="true">✓</span>{/if}
+          {#if block.speaker === null}<span class="tick"><Icon name="check" /></span>{/if}
         </button>
       </li>
     </ul>
@@ -172,6 +173,7 @@
     list-style: none;
   }
   .opt {
+    --press-scale: 1; /* full-width menu row */
     width: 100%;
     justify-content: flex-start;
     gap: var(--space-3);
@@ -203,7 +205,8 @@
     text-align: left;
   }
   .tick {
-    font-weight: 700;
+    display: inline-flex;
+    color: var(--accent);
   }
   .more summary {
     list-style: none;

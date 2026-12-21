@@ -1,5 +1,6 @@
 <script lang="ts">
   import { session } from '../lib/session.svelte';
+  import Icon from './Icon.svelte';
 
   let menu = $state<HTMLDetailsElement>();
   let busy = $state(false);
@@ -38,7 +39,8 @@
     <div class="right">
       <details class="menu" bind:this={menu}>
         <summary class="btn" aria-label="Account: {session.name}">
-          <span class="who">{session.name}</span> <span aria-hidden="true">▾</span>
+          <span class="who">{session.name}</span>
+          <Icon name="chevron-down" size={16} />
         </summary>
         <div class="panel">
           <a class="btn btn-block" href="#/name" onclick={close}>Change name</a>
@@ -86,7 +88,8 @@
   }
   .menu summary {
     list-style: none;
-    padding: 0 var(--space-3);
+    gap: var(--space-1);
+    padding: 0 var(--space-2) 0 var(--space-3);
     max-width: 9rem;
   }
   .menu summary::-webkit-details-marker {

@@ -165,10 +165,10 @@ test('split without a cursor: at the playhead inside the block, else in the midd
   await expect(page.getByLabel('Italian')).toHaveValue('Oggi'); // 23 % of the text
 });
 
-test('merge ↓ joins with the next block; undo restores', async ({ page }) => {
+test('merge joins with the next block; undo restores', async ({ page }) => {
   await openEditor(page);
   await openBlock(page, /Ciao a tutti/);
-  await page.getByRole('button', { name: 'Merge ↓' }).click();
+  await page.getByRole('button', { name: 'Merge', exact: true }).click();
   await expect(rows(page)).toHaveCount(3);
   await expect(page.getByLabel('Italian')).toHaveValue('Ciao a tutti, sono Marco Oggi andiamo al mercato insieme');
   await expect(page.getByTestId('block-range')).toHaveText('0:00.5 → 0:05.6');
@@ -177,13 +177,13 @@ test('merge ↓ joins with the next block; undo restores', async ({ page }) => {
   await expect(page.getByLabel('Italian')).toHaveValue('Ciao a tutti, sono Marco');
   // The last block has nothing to merge with.
   await openBlock(page, /Perfetto!/);
-  await expect(page.getByRole('button', { name: 'Merge ↓' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Merge', exact: true })).toBeDisabled();
 });
 
 test('More → delete, then undo; insert after and duplicate', async ({ page }) => {
   await openEditor(page);
   await openBlock(page, /Ieri ho visto/);
-  await page.getByText('⋯ More').click();
+  await page.getByText('More', { exact: true }).click();
   await page.getByRole('button', { name: 'Delete' }).click();
   await expect(rows(page)).toHaveCount(3);
   await expect(be(page)).toHaveCount(0);
@@ -193,7 +193,7 @@ test('More → delete, then undo; insert after and duplicate', async ({ page }) 
   await expect(list(page)).toContainText('Milano');
 
   await openBlock(page, /Perfetto!/);
-  await page.getByText('⋯ More').click();
+  await page.getByText('More', { exact: true }).click();
   await page.getByRole('button', { name: 'Duplicate' }).click();
   await expect(rows(page)).toHaveCount(5);
   await expect(page.getByTestId('block-range')).toHaveText('0:09.2 → 0:09.8'); // no gap: halves
@@ -203,11 +203,11 @@ test('More → delete, then undo; insert after and duplicate', async ({ page }) 
   await expect(be(page)).toHaveCount(0); // the open block was undone away
 
   await openBlock(page, /Ciao a tutti/);
-  await page.getByText('⋯ More').click();
+  await page.getByText('More', { exact: true }).click();
   await page.getByRole('button', { name: 'Insert after' }).click();
   await expect(toast(page)).toContainText('No room after this caption'); // 0.2 s gap
   await openBlock(page, /Oggi andiamo/);
-  await page.getByText('⋯ More').click();
+  await page.getByText('More', { exact: true }).click();
   await page.getByRole('button', { name: 'Insert after' }).click();
   await expect(rows(page)).toHaveCount(5);
   await expect(page.getByTestId('block-range')).toHaveText('0:05.6 → 0:06.0');
@@ -217,7 +217,7 @@ test('More → delete, then undo; insert after and duplicate', async ({ page }) 
 test('retranslate this line applies the new EN; undoable; next save has no conflict', async ({ page }) => {
   await openEditor(page);
   await openBlock(page, /Oggi andiamo/);
-  await page.getByText('⋯ More').click();
+  await page.getByText('More', { exact: true }).click();
   const req = page.waitForRequest((r) => r.url().endsWith('/retranslate'));
   await page.getByRole('button', { name: 'Retranslate this line' }).click();
   expect((await req).postDataJSON()).toEqual({ block_ids: ['b0002'] });
@@ -240,10 +240,10 @@ test('editing controls are ≥ 44 px; zero CSP violations', async ({ page }) => 
   await openEditor(page);
   await openBlock(page, /Oggi andiamo/);
   expect(await smallTargets(page)).toEqual([]);
-  await page.getByText('⋯ More').click();
+  await page.getByText('More', { exact: true }).click();
   await expect(page.getByRole('button', { name: 'Delete' })).toBeVisible();
   expect(await smallTargets(page)).toEqual([]);
-  await page.getByRole('button', { name: 'Merge ↓' }).click();
+  await page.getByRole('button', { name: 'Merge', exact: true }).click();
   await expect(toast(page)).toBeVisible();
   expect(await smallTargets(page)).toEqual([]);
   await page.keyboard.press('Escape');

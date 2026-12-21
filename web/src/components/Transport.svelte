@@ -2,6 +2,7 @@
   // Play/pause, playhead (0.1 s), scrubber, duration, and the collapse-video chevron.
   import type { Player } from '../lib/player.svelte';
   import { fmtTime } from '../lib/overlay';
+  import Icon from './Icon.svelte';
 
   let { player }: { player: Player } = $props();
 
@@ -16,11 +17,7 @@
     aria-label={player.paused ? 'Play' : 'Pause'}
     onclick={() => player.toggle()}
   >
-    {#if player.paused}
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-    {:else}
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
-    {/if}
+    <Icon name={player.paused ? 'play' : 'pause'} size={22} />
   </button>
   <span class="time" data-testid="playhead">{fmtTime(now)}</span>
   <input
@@ -49,7 +46,7 @@
       } else player.collapsed = true;
     }}
   >
-    <svg viewBox="0 0 24 24" aria-hidden="true" class={{ flip: player.hidden }}><path d="M6 15l6-6 6 6" /></svg>
+    <span class={['chev', { flip: player.hidden }]}><Icon name="chevron-up" size={22} /></span>
   </button>
 </div>
 
@@ -64,17 +61,8 @@
     padding: 0;
     flex: none;
   }
-  svg {
-    width: 22px;
-    height: 22px;
-    fill: currentColor;
-  }
-  svg path[d^='M6 15'] {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+  .chev {
+    display: inline-flex;
   }
   .flip {
     transform: rotate(180deg);

@@ -39,6 +39,7 @@
 <script lang="ts">
   import { MIN_DUR, type Block, type Edge, type Editor } from '../lib/editor.svelte';
   import { fmtTime } from '../lib/overlay';
+  import Icon from './Icon.svelte';
 
   let {
     editor,
@@ -283,16 +284,16 @@
 </script>
 
 <details class="fine" bind:open data-testid="fine-timing">
-  <summary class="btn">Fine timing</summary>
+  <summary class="btn"><span class="disc"><Icon name="chevron-right" size={18} /></span>Fine timing</summary>
   {#if open}
     <div class="body">
       <div class="zoom">
         <span class="muted hint">Drag the edges, or tap to seek</span>
         <button class="btn" type="button" aria-label="Zoom out" disabled={zoom <= MIN_ZOOM} onclick={() => setZoom(zoom / 1.5)}
-          >−</button
+          ><Icon name="minus" size={18} /></button
         >
         <button class="btn" type="button" aria-label="Zoom in" disabled={zoom >= MAX_ZOOM} onclick={() => setZoom(zoom * 1.5)}
-          >+</button
+          ><Icon name="plus" size={18} /></button
         >
       </div>
       <div
@@ -366,13 +367,18 @@
   .fine summary {
     width: 100%;
     justify-content: flex-start;
+    gap: var(--space-1);
+    padding-left: var(--space-2);
   }
-  .fine summary::before {
-    content: '▸';
-    display: inline-block;
-    transition: transform var(--dur-fast) var(--ease);
+  .disc {
+    display: inline-flex;
   }
-  .fine[open] summary::before {
+  @media (prefers-reduced-motion: no-preference) {
+    .disc {
+      transition: transform var(--dur-fast) var(--ease);
+    }
+  }
+  .fine[open] .disc {
     transform: rotate(90deg);
   }
   .body {
@@ -481,7 +487,7 @@
     border-bottom-left-radius: 0;
   }
   .handle:focus-visible {
-    outline: 3px solid var(--focus);
-    outline-offset: -3px;
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
   }
 </style>

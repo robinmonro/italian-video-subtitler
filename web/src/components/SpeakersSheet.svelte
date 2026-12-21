@@ -5,6 +5,7 @@
   // change is undoable (colour drags and name typing coalesce into one entry each).
   import { MAX_NAME, MAX_SPEAKERS, PALETTE, type Editor, type Speaker } from '../lib/editor.svelte';
   import { contrastWithWhite, initials, MIN_CONTRAST, PALETTE_NAMES } from '../lib/speakers';
+  import Icon from './Icon.svelte';
 
   let { editor, onclose }: { editor: Editor; onclose: () => void } = $props();
 
@@ -106,7 +107,7 @@
                 aria-label={PALETTE_NAMES[k]}
                 aria-pressed={s.color === c}
                 onclick={() => editor.recolourSpeaker(s.id, c)}
-                >{#if s.color === c}<span aria-hidden="true">✓</span>{/if}</button
+                >{#if s.color === c}<Icon name="check" />{/if}</button
               >
             {/each}
             <label class={['custom', { on: !PALETTE.includes(s.color) }]}>
@@ -138,7 +139,7 @@
                   {/each}
                   <option value="">No speaker (plain note)</option>
                 </select>
-                <span class="caret" aria-hidden="true">▾</span>
+                <span class="caret"><Icon name="chevron-down" size={16} /></span>
               </label>
               <button class="btn danger" type="button" onclick={() => confirmRemove(s.id)}>Move and remove</button>
             </div>
@@ -239,6 +240,8 @@
     gap: var(--space-2);
   }
   .sw {
+    display: inline-grid;
+    place-items: center;
     width: var(--target);
     height: var(--target);
     padding: 0;
@@ -247,6 +250,9 @@
     color: #fff;
     font-weight: 700;
     cursor: pointer;
+  }
+  .sw :global(.icon) {
+    stroke-width: 2.5;
   }
   .sw[aria-pressed='true'],
   .custom.on input {
@@ -295,6 +301,7 @@
     right: var(--space-3);
     top: 50%;
     transform: translateY(-50%);
+    display: inline-flex;
     pointer-events: none;
   }
   .danger {

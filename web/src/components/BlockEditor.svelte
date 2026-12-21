@@ -1,7 +1,7 @@
 <script lang="ts">
   // Inline editor for one caption block (build steps F8, F9; docs/WEBSITE_PLAN.md §4).
   // IT/EN auto-growing textareas (IT shows markup errors but never blocks typing), start/end
-  // Set-to-playhead and ±0.1 s (long-press repeats), Split / Merge ↓ / ⋯ More.
+  // Set-to-playhead and ±0.1 s (long-press repeats), Split / Merge / More.
   import { api, ApiError } from '../lib/api';
   import type { Block, Editor, Field, SplitAt } from '../lib/editor.svelte';
   import { hold } from '../lib/hold';
@@ -9,6 +9,7 @@
   import { fmtTime } from '../lib/overlay';
   import { shortcutFor } from '../lib/shortcuts';
   import { initials } from '../lib/speakers';
+  import Icon from './Icon.svelte';
   import SpeakerPicker from './SpeakerPicker.svelte';
   import Waveform from './Waveform.svelte';
 
@@ -231,7 +232,7 @@
       />
     {/if}
     <span class="range" data-testid="block-range">{fmtTime(block.start)} → {fmtTime(block.end)}</span>
-    <button class="btn close" type="button" aria-label="Close editor" onclick={() => onclose(true)}>✕</button>
+    <button class="btn close" type="button" aria-label="Close editor" onclick={() => onclose(true)}><Icon name="close" /></button>
   </div>
 
   <label class="field">
@@ -268,24 +269,24 @@
   <div class="timing">
     <span class="lbl">Start</span>
     <span class="time" data-testid="start-time">{fmtTime(block.start)}</span>
-    <button class="btn" type="button" aria-label="Set start to playhead" onclick={setStart}>⇤ Set</button>
-    <button class="btn nudge" type="button" aria-label="Start 0.1 s earlier" {@attach hold(nudge('start', -0.1))}>−</button>
-    <button class="btn nudge" type="button" aria-label="Start 0.1 s later" {@attach hold(nudge('start', 0.1))}>+</button>
+    <button class="btn" type="button" aria-label="Set start to playhead" onclick={setStart}><Icon name="set-start" size={18} />Set</button>
+    <button class="btn nudge" type="button" aria-label="Start 0.1 s earlier" {@attach hold(nudge('start', -0.1))}><Icon name="minus" size={18} /></button>
+    <button class="btn nudge" type="button" aria-label="Start 0.1 s later" {@attach hold(nudge('start', 0.1))}><Icon name="plus" size={18} /></button>
 
     <span class="lbl">End</span>
     <span class="time" data-testid="end-time">{fmtTime(block.end)}</span>
-    <button class="btn" type="button" aria-label="Set end to playhead" onclick={setEnd}>Set ⇥</button>
-    <button class="btn nudge" type="button" aria-label="End 0.1 s earlier" {@attach hold(nudge('end', -0.1))}>−</button>
-    <button class="btn nudge" type="button" aria-label="End 0.1 s later" {@attach hold(nudge('end', 0.1))}>+</button>
+    <button class="btn" type="button" aria-label="Set end to playhead" onclick={setEnd}>Set<Icon name="set-end" size={18} /></button>
+    <button class="btn nudge" type="button" aria-label="End 0.1 s earlier" {@attach hold(nudge('end', -0.1))}><Icon name="minus" size={18} /></button>
+    <button class="btn nudge" type="button" aria-label="End 0.1 s later" {@attach hold(nudge('end', 0.1))}><Icon name="plus" size={18} /></button>
   </div>
 
   <div class="tools">
     <button class="btn" type="button" bind:this={splitBtn} onpointerdown={beforeSplit} onclick={() => split()}>
-      Split
+      <Icon name="split" size={18} />Split
     </button>
-    <button class="btn" type="button" disabled={isLast} onclick={merge}>Merge ↓</button>
+    <button class="btn" type="button" disabled={isLast} onclick={merge}><Icon name="merge" size={18} />Merge</button>
     <details class="more" bind:this={more}>
-      <summary class="btn" aria-label="More actions">⋯ More</summary>
+      <summary class="btn" aria-label="More actions"><Icon name="more" size={18} />More</summary>
       <div class="menu">
         <button class="btn" type="button" disabled={!playheadInside} onclick={() => (closeMore(), split({ time: t }))}>
           Split at playhead
@@ -369,11 +370,11 @@
     min-width: 3.5rem;
   }
   .timing .btn {
+    gap: var(--space-1);
     padding: 0 var(--space-3);
   }
   .nudge {
     width: 3rem;
-    font-size: var(--text-lg);
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
@@ -387,6 +388,12 @@
   .tools > .btn,
   .more {
     flex: 1;
+    min-width: 0;
+  }
+  .tools .btn {
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
+    white-space: nowrap;
   }
   .more summary {
     list-style: none;

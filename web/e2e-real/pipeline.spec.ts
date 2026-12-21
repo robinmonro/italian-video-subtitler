@@ -52,7 +52,7 @@ test('upload, edit, export Both 9:16 and download', async ({ page }) => {
   expect(JSON.stringify(doc)).toContain('modificato');
 
   // Export: Both (default) + 9:16.
-  await page.getByRole('button', { name: 'Export ▸' }).click();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
   const sheet = page.getByTestId('export-sheet');
   await expect(sheet.getByRole('group', { name: 'Captions' }).getByRole('radio', { name: 'Both' })).toBeChecked();
   await sheet.getByText('More options').click();

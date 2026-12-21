@@ -4,7 +4,7 @@ import { openEditor } from './editor-helpers.ts';
 import { smallTargets, watchErrors } from './helpers.ts';
 
 async function openSheet(page: Page) {
-  await page.getByRole('button', { name: 'Export ▸' }).click();
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
   const sheet = page.getByTestId('export-sheet');
   await expect(sheet).toBeVisible();
   return sheet;
@@ -77,7 +77,7 @@ test('defaults are visible; More options is closed until opened', async ({ page 
   // Settings live in the doc: close and reopen keeps them.
   await sheet.getByRole('button', { name: 'Close' }).click();
   await expect(sheet).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Export ▸' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeFocused();
   const again = await openSheet(page);
   await again.getByText('More options').click();
   await expect(again.getByLabel('Framing')).toHaveValue('9:16');
@@ -122,7 +122,7 @@ test('Italian + 9:16 sends the right body; render completes and downloads', asyn
   await expect(page.getByRole('button', { name: 'Share' })).toHaveCount(0);
   expect(await smallTargets(page)).toEqual([]);
 
-  await page.getByRole('link', { name: '‹ Back to editor' }).click();
+  await page.getByRole('link', { name: 'Back to editor' }).first().click();
   await expect(page.getByTestId('caption-list').locator('li')).toHaveCount(4);
   expect(await watch.csp()).toEqual([]);
   expect(watch.errors).toEqual([]);

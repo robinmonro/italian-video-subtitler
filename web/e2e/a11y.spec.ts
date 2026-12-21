@@ -65,14 +65,14 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByTestId('speakers-sheet').getByRole('button', { name: 'Close' }).click();
       await expect(page.getByRole('button', { name: 'Speakers' })).toBeFocused();
 
-      await page.getByRole('button', { name: 'Export ▸' }).click();
+      await page.getByRole('button', { name: 'Export', exact: true }).click();
       const sheet = page.getByTestId('export-sheet');
       await expect(sheet).toBeVisible();
       await sheet.getByText('More options').click();
       found.push(...(await audit(page, 'export sheet')));
       await page.keyboard.press('Escape');
       await expect(sheet).toHaveCount(0);
-      await expect(page.getByRole('button', { name: 'Export ▸' })).toBeFocused();
+      await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeFocused();
 
       await page.keyboard.press('?'); // the Keyboard shortcuts button is shown from 768 px
       await expect(page.getByTestId('shortcuts-dialog')).toBeVisible();
@@ -82,7 +82,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('export view', async ({ page }) => {
       await openEditor(page);
-      await page.getByRole('button', { name: 'Export ▸' }).click();
+      await page.getByRole('button', { name: 'Export', exact: true }).click();
       await page.getByTestId('export-sheet').getByRole('button', { name: 'Render' }).click();
       await expect(page).toHaveURL(/#\/v\/demo\/export\/[\w-]+$/);
       const found = await audit(page, 'export (rendering)');

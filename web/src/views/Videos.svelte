@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '../components/Icon.svelte';
   import Uploader from '../components/Uploader.svelte';
   import { api } from '../lib/api';
   import {
@@ -76,7 +77,7 @@
   {:else if list.length === 0}
     <div class="empty" data-testid="empty">
       <p><strong>No videos yet.</strong></p>
-      <p class="muted">Upload a short Italian video to get IT + EN captions you can edit and export.</p>
+      <p class="muted">Upload a short Italian video to get IT&nbsp;+&nbsp;EN captions you can edit and export.</p>
     </div>
   {:else}
     <ul class="cards" aria-label="Your videos">
@@ -93,12 +94,12 @@
               <strong class="title">{title}</strong>
               <span class="pill {statusTone(p.status)}">{STATUS_LABEL[p.status]}</span>
               <span class="muted meta">
-                {#if p.duration}{formatDuration(p.duration)} · {/if}{expiresIn(p.expires_at, now)}
+                {#if p.duration}{formatDuration(p.duration)}{' · '}{/if}{expiresIn(p.expires_at, now)}
               </span>
             </span>
           </a>
           <details class="more">
-            <summary class="btn" aria-label="More actions for {title}">⋯</summary>
+            <summary class="btn" aria-label="More actions for {title}"><Icon name="more" /></summary>
             <div class="panel">
               <button
                 class="btn btn-block danger"

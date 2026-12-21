@@ -3,6 +3,7 @@
   // so screen readers announce new messages. Hidden early once anything else changes the
   // undo stack (another edit or a global undo), so its Undo always undoes what it names.
   import type { Editor } from '../lib/editor.svelte';
+  import Icon from './Icon.svelte';
 
   const TOAST_MS = 6000;
 
@@ -66,7 +67,7 @@
       {#if undoable}
         <button class="btn undo" type="button" onclick={undo}>Undo</button>
       {/if}
-      <button class="btn close" type="button" aria-label="Dismiss" onclick={hide}>✕</button>
+      <button class="btn close" type="button" aria-label="Dismiss" onclick={hide}><Icon name="close" /></button>
     </div>
   {/if}
 </div>
@@ -99,6 +100,9 @@
     background: transparent;
     border-color: transparent;
     color: inherit;
+  }
+  .close {
+    padding: 0;
   }
   .undo {
     font-weight: 700;
