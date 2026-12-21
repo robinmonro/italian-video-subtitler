@@ -318,8 +318,10 @@ _NO_END = set("il lo la i gli le l' un uno una un' di a da in con su per tra fra
 def chunk_words(words, max_words=8, max_gap=0.7, max_dur=4.0, max_word=1.2):
     """Group whisper words into caption-sized chunks.
 
-    words: [{"start", "end", "word", "seg"}] (word keeps whisper's leading space).
-    A chunk never crosses a whisper segment, a pause > max_gap or a sentence end.
+    words: [{"start", "end", "word", "seg", "spk"?}] (word keeps whisper's leading space;
+    "spk" is an optional diarization speaker label).
+    A chunk never crosses a whisper segment, a speaker change, a pause > max_gap or a
+    sentence end.
     Longer runs are split into balanced pieces, preferring to cut after a comma.
     """
     words = [dict(w, end=min(w["end"], w["start"] + max_word)) for w in words]
@@ -327,7 +329,8 @@ def chunk_words(words, max_words=8, max_gap=0.7, max_dur=4.0, max_word=1.2):
     for w in words:
         if cur:
             prev = cur[-1]
-            if (w.get("seg") != prev.get("seg") or w["start"] - prev["end"] > max_gap
+            if (w.get("seg") != prev.get("seg") or w.get("spk") != prev.get("spk")
+                    or w["start"] - prev["end"] > max_gap
                     or prev["word"].rstrip().endswith((".", "?", "!"))):
                 runs.append(cur); cur = []
         cur.append(w)
@@ -709,9 +712,21 @@ def probe(video: Path):
 
 
 class Renderer:
-    def __init__(self, W, H, font_path, scale=1.0, y=None, bottom=2.0):
+    """Draws one caption (IT line(s) above EN line(s)) as a transparent W x H PNG.
+
+    colors: {speaker key: RGBA} border colours; keys may be ints (CLI) or strings (web,
+            e.g. "A"). Missing keys fall back to SPEAKERS; unknown speakers get the plain
+            dark outline.
+    show_it / show_en: False hides that line entirely (both hidden -> blank image).
+    scale / y / bottom: text size and position (see burn.py --size/--y/--bottom).
+    """
+
+    def __init__(self, W, H, font_path, scale=1.0, y=None, bottom=2.0,
+                 colors=None, show_it=True, show_en=True):
         from PIL import ImageFont
         self.W, self.H, self.y, self.bottom = W, H, y, bottom
+        self.colors = {**SPEAKERS, **(colors or {})}
+        self.show_it, self.show_en = show_it, show_en
         base = W * 0.066 * scale
         self.it = ImageFont.truetype(str(font_path), int(base))
         self.en = ImageFont.truetype(str(font_path), int(base * 0.95))
@@ -761,8 +776,11 @@ class Renderer:
     def render(self, line, out_path):
         from PIL import Image, ImageDraw, ImageFilter
         W, H, b = self.W, self.H, self.base
-        it_rows = self._wrap_tokens(line["tokens"])
-        en_rows = self._wrap_text(line.get("en", ""), self.en)
+        it_rows = self._wrap_tokens(line["tokens"]) if self.show_it else []
+        en_rows = self._wrap_text(line.get("en", ""), self.en) if self.show_en else []
+        if not it_rows and not en_rows:
+            Image.new("RGBA", (W, H), (0, 0, 0, 0)).save(out_path)
+            return
 
         row_h, fix_h, en_h = b * 1.25, b * 1.05, b * 1.2
         gap = b * 0.55
@@ -830,7 +848,7 @@ class Renderer:
         img = shadow
         d = ImageDraw.Draw(img)
         sw = max(1, int(b * 0.03))
-        spk_col = SPEAKERS.get(line.get("speaker"))  # None -> plain dark outline
+        spk_col = self.colors.get(line.get("speaker"))  # None -> plain dark outline
         spk_w = max(2, round(b * 0.06))  # ~4 px at 1080 wide
         for op in ops:
             if op[0] == "text":
@@ -872,6 +890,33 @@ def build_timeline(lines, duration, min_dur=1.2, hold=0.5):
     return spans
 
 
+def encode_cmd(video, concat_list, out, encoder="x264", preview=None, vf_pre=None):
+    """ffmpeg argv that overlays the caption PNG sequence (an ffconcat list) on the video.
+
+    vf_pre: optional filter chain applied to the source video before the overlay (e.g.
+    crop/scale/pad for framing); its output size must match the caption PNGs.
+    """
+    if encoder == "videotoolbox":
+        venc = ["-c:v", "h264_videotoolbox", "-b:v", "12M"]
+    else:
+        venc = ["-c:v", "libx264", "-crf", "20", "-preset", "veryfast"]
+    src = "[0:v]"
+    pre = ""
+    if vf_pre:
+        pre, src = f"[0:v]{vf_pre}[b];", "[b]"
+    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-stats", "-y",
+           "-i", str(video), "-f", "concat", "-safe", "0", "-i", str(concat_list),
+           "-filter_complex",
+           f"{pre}[1:v]format=rgba[s];{src}[s]overlay=0:0:eof_action=repeat:format=auto,"
+           "format=yuv420p[v]",
+           "-map", "[v]", "-map", "0:a?", *venc, "-c:a", "aac", "-b:a", "192k",
+           "-fps_mode", "vfr", "-map_metadata", "-1", "-movflags", "+faststart"]
+    if preview:
+        cmd += ["-t", str(preview)]
+    cmd.append(str(out))
+    return cmd
+
+
 def burn(video: Path, lines, out: Path, rend: Renderer, duration, encoder="x264", preview=None):
     import tempfile
     from PIL import Image
@@ -899,22 +944,7 @@ def burn(video: Path, lines, out: Path, rend: Renderer, duration, encoder="x264"
                 fh.write(f"file '{f}'\nduration {d:.3f}\n")
             fh.write(f"file '{blank}'\n")
         print(f"[burn] {sum(1 for f, _ in entries if f != blank)} captions drawn, encoding …")
-
-        if encoder == "videotoolbox":
-            venc = ["-c:v", "h264_videotoolbox", "-b:v", "12M"]
-        else:
-            venc = ["-c:v", "libx264", "-crf", "20", "-preset", "veryfast"]
-        cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-stats", "-y",
-               "-i", str(video), "-f", "concat", "-safe", "0", "-i", str(lst),
-               "-filter_complex",
-               "[1:v]format=rgba[s];[0:v][s]overlay=0:0:eof_action=repeat:format=auto,"
-               "format=yuv420p[v]",
-               "-map", "[v]", "-map", "0:a?", *venc, "-c:a", "aac", "-b:a", "192k",
-               "-fps_mode", "vfr", "-map_metadata", "-1", "-movflags", "+faststart"]
-        if preview:
-            cmd += ["-t", str(preview)]
-        cmd.append(str(out))
-        subprocess.run(cmd, check=True)
+        subprocess.run(encode_cmd(video, lst, out, encoder, preview), check=True)
     print(f"[burn] -> {out}")
 
 
