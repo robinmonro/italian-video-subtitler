@@ -2,7 +2,7 @@
 # Italian Video Subtitler web app. See docs/WEBSITE_PLAN.md §7.
 
 # ---- 1. SPA build (skipped if web/package.json does not exist) ----
-FROM node:22-alpine AS web
+FROM node:26-alpine AS web
 WORKDIR /src/web
 # The "web*" wildcard may match nothing; package.json-less builds produce an empty dist.
 COPY .dockerignore web* ./
