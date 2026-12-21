@@ -1,0 +1,22 @@
+# Keep the build context small and free of personal media / secrets.
+.git
+.gitignore
+.venv*
+.wolf
+.codex
+.claude
+.data
+work
+inputs
+output
+docs
+tests
+**/node_modules
+**/__pycache__
+**/*.pyc
+web/dist
+*.mp4
+*.mov
+.env
+.env.*
+.DS_Store

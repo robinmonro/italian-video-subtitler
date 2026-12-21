@@ -24,3 +24,7 @@ output/
 .claude/rules/
 .claude/skills/
 .claude/settings.local.json
+
+# Web app local venv + data dir
+.venv-web/
+.data/

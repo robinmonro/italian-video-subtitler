@@ -1,0 +1,6 @@
+# Web app runtime (Python 3.12). Exact pins; see docs/WEBSITE_PLAN.md §3 "Dependencies".
+fastapi==0.168.4
+uvicorn==0.58.0
+pillow==13.0.0
+anthropic==2.23.0
+argon2-cffi==25.1.0
