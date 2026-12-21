@@ -154,6 +154,10 @@ the same stage the result plays on; the one celebration: badge pop 360 ms, check
 600 ms, once per render (sessionStorage), fade only under reduced motion. First-load views use CSS
 transitions, not `svelte/motion` (1–2 KB); `Tween` only in lazy chunks.
 
+Copy (P6.2): "Couldn’t …" not "Could not"; recovery as its own sentence ("Try again." / "Check
+your connection, then try again."); no "Please" or "Sorry"; never show raw backend codes
+(`translate_failed`) to users; curly ’ “ ”, …, en dash for ranges; non-breaking space in "500 MB".
+
 Shared classes in `app.css`: `.tnum`, `.btn`, `.btn-primary`, `.btn-block`, `.field`, `.muted`,
 `.visually-hidden`, `.page`, `.page-narrow`, `.split`, `.sticky`.
 
@@ -184,7 +188,7 @@ What makes the UI feel unfinished today (fixes are in the polish plan):
 - (Resolved P1) Login/Name: form floats top-left with no context; Continue looks disabled until typing.
 - (Resolved P4) Empty state is a generic dashed box.
 - (Resolved P3) No motion: sheets and toasts appear instantly. (Reduced motion now reduces instead of zeroing: P0.4.)
-- Straight quotes in copy ("Couldn't"); no `text-wrap: balance`.
+- (Resolved P6.2) Straight quotes in copy ("Couldn't"); no `text-wrap: balance`.
 
 ## 7. Decision log
 

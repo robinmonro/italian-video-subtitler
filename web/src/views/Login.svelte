@@ -34,7 +34,7 @@
       else if (err instanceof ApiError && err.status === 429)
         error = 'Too many attempts. Wait a minute, then try again.';
       else if (err instanceof ApiError && err.status === 0) error = err.message;
-      else error = 'Something went wrong. Please try again.';
+      else error = 'Couldn’t sign in. Try again in a moment.';
       password = '';
       input?.focus();
     } finally {

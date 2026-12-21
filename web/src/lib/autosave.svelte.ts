@@ -253,7 +253,7 @@ export class Autosave {
       this.errorBlock = id;
       this.message = `Not saved: caption ${i >= 0 ? i + 1 : (id ?? '?')} has a markup problem (${why}). Edit it to try again.`;
     } else if (err.status === 401) {
-      this.message = 'Not saved: you were signed out. Your edits are kept on this phone.';
+      this.message = 'Not saved: you were signed out. Your edits are kept on this phone. Sign in to send them.';
     } else {
       this.message = `Not saved (${code}). Your next edit will try again.`;
     }

@@ -238,7 +238,10 @@
       const n = editor.applyRetranslation(r.blocks, r.version);
       notify(n ? 'Line retranslated' : 'Translation unchanged', n > 0);
     } catch (e) {
-      error = e instanceof ApiError && e.status !== 0 ? `Could not retranslate (${e.message}).` : 'Could not retranslate — check your connection.';
+      error =
+        e instanceof ApiError && e.status === 0
+          ? 'Couldn’t retranslate: can’t reach the server. Check your connection, then try again.'
+          : 'Couldn’t retranslate this line. Try again.';
     } finally {
       busy = false;
     }

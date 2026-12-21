@@ -93,7 +93,7 @@
       await api.post(`/projects/${encodeURIComponent(id)}/corrections`, {});
       notice = 'Corrections are running. The marks appear in the Italian lines in about a minute.';
     } catch {
-      notice = 'Could not start corrections. Try again.';
+      notice = 'Couldn’t start corrections. Try again.';
     } finally {
       correctionsBusy = false;
     }
@@ -116,7 +116,7 @@
       previewUrl = URL.createObjectURL(blob);
     } catch (e) {
       if (!(e instanceof DOMException && e.name === 'AbortError')) {
-        previewError = e instanceof Error ? e.message : 'Could not make a preview.';
+        previewError = e instanceof Error ? e.message : 'Couldn’t make a preview. Try again.';
       }
     } finally {
       if (previewAbort === ctl) previewBusy = false;

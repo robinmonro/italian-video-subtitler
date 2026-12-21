@@ -334,7 +334,7 @@ def current_doc(project_id: str) -> tuple[dict, int]:
         .fetchone()
     )
     if row is None:
-        raise RenderError("The captions aren't ready yet.")
+        raise RenderError("The captions aren’t ready yet.")
     return json.loads(row["doc"]), int(row["version"])
 
 
@@ -426,7 +426,7 @@ def run_render(
         elif isinstance(exc, RenderError):
             msg = str(exc)
         else:
-            msg = "Sorry, the export failed."
+            msg = "The export failed."
         _set_render(render_id, state="failed", error=msg)
         raise
     _set_render(

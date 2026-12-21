@@ -165,7 +165,7 @@ GOOD = MediaInfo(
     [
         ({"format_name": "hls"}, "MP4"),
         ({"format_name": "mov,mp4,m4a,3gp,3g2,mj2,avi"}, "MP4"),
-        ({"codec": "mjpeg"}, "can't read"),
+        ({"codec": "mjpeg"}, "can’t read"),
         ({"width": 8}, "pixels"),
         ({"height": 5000}, "pixels"),
         ({"fps": 240.0}, "frame rate"),

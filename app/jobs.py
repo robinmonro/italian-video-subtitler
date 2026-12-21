@@ -63,13 +63,15 @@ PEAKS_NAME = "peaks.json"
 
 DEFAULT_SPEAKER = {"id": "A", "name": "Speaker 1", "color": "#142D78"}
 
-MSG_GENERIC = "Sorry, something went wrong while processing this video. Please try again."
-MSG_TIMEOUT = "Processing this video took too long."
-MSG_BUSY = "A service we rely on is busy right now. Please try again in a few minutes."
-MSG_ASR = "We couldn't transcribe this video's audio. Please try again."
-MSG_ASR_FAILED = "We couldn't transcribe the speech in this video."
-MSG_NO_SOURCE = "The uploaded video is missing. Please upload it again."
-MSG_INTERRUPTED = "Processing was interrupted too many times. Please try again."
+MSG_GENERIC = "Processing stopped because of an unexpected error. Try again."
+MSG_TIMEOUT = "Processing this video took too long. Try again."  # = media.py timeouts
+MSG_BUSY = "A service we rely on is busy right now. Try again in a few minutes."
+MSG_ASR = "We couldn’t transcribe this video’s audio. Try again."
+MSG_ASR_FAILED = (
+    "We couldn’t transcribe the speech in this video. Try a clip with clearer spoken audio."
+)
+MSG_NO_SOURCE = "The uploaded video is missing. Upload it again."
+MSG_INTERRUPTED = "Processing was interrupted too many times. Try again."
 MSG_CANCELLED = "Cancelled."
 TRANSLATE_FAILED = "translate_failed"  # projects.error code: the UI shows "Retry translation"
 CORRECTIONS_FAILED = "corrections_failed"

@@ -100,7 +100,7 @@ async function handleApi(req: MockReq, res: MockRes): Promise<void> {
   }
 
   const session = sessionFor(req, res);
-  if (!match.public && !session.authed) return send(res, fail(401, 'Please sign in.', 'unauthenticated'));
+  if (!match.public && !session.authed) return send(res, fail(401, 'Sign in to continue.', 'unauthenticated'));
 
   const raw = bodyReader(req);
   const ctx: Ctx = {

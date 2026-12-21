@@ -18,7 +18,7 @@ describe('checkFile', () => {
   it('refuses > 500 MB before reading the duration', async () => {
     const big = { size: MAX_BYTES + 1, name: 'x.mp4', type: 'video/mp4' } as File;
     const dur = vi.fn(async () => 10);
-    expect(await checkFile(big, dur)).toMatch(/500 MB/);
+    expect(await checkFile(big, dur)).toMatch(/500\sMB/);
     expect(dur).not.toHaveBeenCalled();
   });
 });

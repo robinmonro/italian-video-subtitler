@@ -125,14 +125,14 @@ def test_permanent_failure_message(settings):
     pid = add_project()
 
     def bad(ctx):
-        raise media.MediaError("Please upload an MP4, MOV, MKV or WebM video.", "detail")
+        raise media.MediaError("This file type isn’t supported. Upload an MP4, MOV, MKV or WebM video.", "detail")
 
     r = jobs.Runner(settings, handlers={"ingest": bad})
     jid = jobs.enqueue(pid, "ingest")
     assert r.run_once()
     j, p = job(jid), project(pid)
     assert j["state"] == "failed" and j["attempts"] == 1
-    assert j["error"] == p["error"] == "Please upload an MP4, MOV, MKV or WebM video."
+    assert j["error"] == p["error"] == "This file type isn’t supported. Upload an MP4, MOV, MKV or WebM video."
     assert p["status"] == "failed"
 
     def boom(ctx):

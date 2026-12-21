@@ -73,7 +73,7 @@
           gone = true;
           return;
         }
-        error = 'Connection problem — still trying…';
+        error = 'Connection lost. Still trying…';
       }
       if (status?.state === 'done') ready(r);
       else if (status?.state !== 'failed' && !stopped) timer = setTimeout(poll, POLL_MS);

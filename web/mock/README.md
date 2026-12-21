@@ -8,6 +8,8 @@ Enabled only when `MOCK_API=1` (see `plugin.ts`, registered in `vite.config.ts`)
 
 Behaviour: password `test` (`MOCK_PASSWORD`); sessions in memory, keyed by a plain `mock_sid`
 cookie; 5 login attempts/min per session → 429; non-GET needs `X-Req: 1`.
+Project `demo` (the E2E suite's editor id) always exists as a ready clip titled `ciao-roma`; it
+is not listed by GET /api/projects, so the videos list starts empty.
 Monthly cap: `MOCK_COST_PCT=100` makes uploads and renders fail with 402 `budget_reached`.
 Captions: PUT checks `it` markup (422 `bad_markup`); `POST /api/_mock/projects/:id/captions/bump`
 `{it?}` simulates a save from another device (next PUT → 409). Offline: `page.route(...).abort()`,

@@ -38,8 +38,9 @@
       await session.setName(trimmed);
       session.continue();
     } catch (err) {
-      error =
-        err instanceof ApiError && err.status !== 500 ? err.message : 'Could not save. Please try again.';
+      if (err instanceof ApiError && err.status === 0) error = err.message;
+      else if (err instanceof ApiError && err.status === 422) error = `Use 1–${NAME_MAX} characters.`;
+      else error = 'Couldn’t save your name. Try again.';
     } finally {
       clearTimeout(timer);
       busy = false;

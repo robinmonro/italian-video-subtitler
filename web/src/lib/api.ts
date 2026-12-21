@@ -86,7 +86,7 @@ export async function request<T = unknown>(
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new ApiError(0, 'network', 'Network error — check your connection.');
+    throw new ApiError(0, 'network', 'Can’t reach the server. Check your connection, then try again.');
   }
 
   if (res.status === 401) {
@@ -118,7 +118,7 @@ export async function getConditional<T>(
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new ApiError(0, 'network', 'Network error — check your connection.');
+    throw new ApiError(0, 'network', 'Can’t reach the server. Check your connection, then try again.');
   }
   if (res.status === 304) return { data: null, etag };
   if (res.status === 401) onUnauthorized();

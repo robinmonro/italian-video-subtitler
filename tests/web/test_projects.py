@@ -378,8 +378,8 @@ def test_retry_translate_failed(client):
 @pytest.mark.parametrize(
     "error",
     [
-        "The video is too long. Please trim it to 3:00 or less.",
-        "This file has no video in it. Please upload a video.",
+        "This video is too long. Trim it to 3 min or less, then upload it again.",
+        "This file has no video in it. Upload a video file instead.",
         jobs.MSG_ASR_FAILED,
         jobs.MSG_NO_SOURCE,
     ],

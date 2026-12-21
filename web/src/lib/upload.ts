@@ -59,12 +59,12 @@ export async function checkFile(
   duration: (f: File) => Promise<number | null> = readDuration,
 ): Promise<string | null> {
   if (file.size > MAX_BYTES) {
-    return `This video is ${Math.round(file.size / 1024 / 1024)} MB. The limit is 500 MB — try a shorter clip or a lower quality export.`;
+    return `This video is ${Math.round(file.size / 1024 / 1024)}\u00a0MB. The limit is 500\u00a0MB. Try a shorter clip or a lower-quality export.`;
   }
   if (file.size === 0) return 'This file is empty.';
   const d = await duration(file);
   if (d !== null && d > MAX_SECONDS + 0.5) {
-    return `This video is ${mmss(d)} long. Videos can be up to 3 minutes — trim it and try again.`;
+    return `This video is ${mmss(d)} long. Videos can be up to 3 minutes. Trim it, then try again.`;
   }
   return null;
 }
@@ -222,15 +222,15 @@ export async function uploadFile(file: File, opts: UploadOptions = {}): Promise<
 export function uploadErrorMessage(e: unknown): string {
   switch (errorCode(e)) {
     case 'too_large':
-      return 'This video is over 500 MB.';
+      return 'This video is over 500\u00a0MB. Try a shorter clip or a lower-quality export.';
     case 'unsupported_type':
-      return "This file type isn't supported. Try an MP4 or MOV video.";
+      return 'This file type isn’t supported. Upload an MP4 or MOV video.';
     case 'disk_full':
       return 'The server is out of space right now. Try again later.';
     case 'budget_reached':
-      return "This month's budget has been reached, so uploads are paused.";
+      return 'This month’s budget has been reached, so uploads are paused until next month.';
     case 'network':
-      return 'Upload interrupted — check your connection, then pick the same file to resume.';
+      return 'Upload interrupted. Check your connection, then pick the same file to resume.';
     default:
       return 'Upload failed. Pick the same file again to resume.';
   }

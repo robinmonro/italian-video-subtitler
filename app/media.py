@@ -51,7 +51,7 @@ PEAKS_TIMEOUT_S = 120.0
 STDERR_TAIL_CHARS = 2000
 CANCEL_POLL_S = 0.2  # how often a cancellable run() checks its cancel event
 
-GENERIC_ERROR = "Sorry, we couldn't process this video. Try exporting it again as MP4."
+GENERIC_ERROR = "We couldn’t process this video. Try exporting it again as MP4."
 
 
 class MediaError(Exception):
@@ -164,7 +164,7 @@ def _run_cancellable(
                     proc.kill()
                     _, err = proc.communicate()
                     tail = (err or b"").decode("utf-8", "replace")[-STDERR_TAIL_CHARS:]
-                    raise MediaError("Processing this video took too long.", tail) from None
+                    raise MediaError("Processing this video took too long. Try again.", tail) from None
     return subprocess.CompletedProcess(args, proc.returncode, out, err)
 
 
@@ -207,7 +207,7 @@ def run(
         )
     except subprocess.TimeoutExpired as exc:
         tail = (exc.stderr or b"").decode("utf-8", "replace")[-STDERR_TAIL_CHARS:]
-        raise MediaError("Processing this video took too long.", tail) from None
+        raise MediaError("Processing this video took too long. Try again.", tail) from None
     except OSError as exc:
         raise MediaError(GENERIC_ERROR, f"{args[0]}: {exc}") from None
     if proc.returncode != 0:
@@ -340,25 +340,33 @@ def validate(info: MediaInfo, max_duration_s: float) -> None:
     """Raise MediaError with a friendly message unless the file is an acceptable video."""
     names = {n.strip() for n in info.format_name.split(",") if n.strip()}
     if not names or not (names <= MOV_FORMATS or names <= MKV_FORMATS):
-        raise MediaError("Please upload an MP4, MOV, MKV or WebM video.")
+        raise MediaError(
+            "This file type isn’t supported. Upload an MP4, MOV, MKV or WebM video."
+        )
     if not info.has_video:
-        raise MediaError("This file has no video in it. Please upload a video.")
+        raise MediaError("This file has no video in it. Upload a video file instead.")
     if info.codec not in VIDEO_CODECS:
         raise MediaError(
-            "This video uses a format we can't read. Try exporting it as MP4 (H.264)."
+            "This video uses a format we can’t read. Try exporting it as MP4 (H.264)."
         )
     if not (MIN_DIM <= info.width <= MAX_DIM and MIN_DIM <= info.height <= MAX_DIM):
-        raise MediaError(f"The video must be {MIN_DIM}-{MAX_DIM} pixels wide and tall.")
+        raise MediaError(
+            f"The video must be {MIN_DIM}–{MAX_DIM} pixels wide and tall. Try exporting it again."
+        )
     if info.fps > MAX_FPS:
-        raise MediaError(f"The frame rate is too high (max {int(MAX_FPS)} fps).")
+        raise MediaError(
+            f"The frame rate is too high. Export it at {int(MAX_FPS)} fps or less."
+        )
     if info.duration <= 0:
         raise MediaError(
-            "We couldn't read how long this video is. Try re-exporting it."
+            "We couldn’t read how long this video is. Try exporting it again as MP4."
         )
     if info.duration > max_duration_s + DURATION_SLACK_S:
         limit = int(max_duration_s)
         pretty = f"{limit // 60} min" if limit % 60 == 0 else f"{limit} s"
-        raise MediaError(f"The video is too long. Please trim it to {pretty} or less.")
+        raise MediaError(
+            f"This video is too long. Trim it to {pretty} or less, then upload it again."
+        )
 
 
 # --------------------------------------------------------------------------- transforms

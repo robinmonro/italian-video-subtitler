@@ -62,15 +62,15 @@ export async function previewFrame(
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new ApiError(0, 'network', 'Network error — check your connection.');
+    throw new ApiError(0, 'network', 'Can’t reach the server. Check your connection, then try again.');
   }
   if (!res.ok) {
     const msg =
       res.status === 429
-        ? 'Too many previews — wait a moment.'
+        ? 'Too many previews. Wait a moment, then try again.'
         : res.status === 409
-          ? 'The video is not ready yet.'
-          : 'Could not make a preview.';
+          ? 'The video isn’t ready yet. Try again in a moment.'
+          : 'Couldn’t make a preview. Try again.';
     throw new ApiError(res.status, `http_${res.status}`, msg);
   }
   return res.blob();
@@ -79,10 +79,10 @@ export async function previewFrame(
 /** Plain-language message for a failed POST renders. */
 export function renderError(e: unknown): string {
   if (e instanceof ApiError) {
-    if (e.status === 402) return 'The monthly budget is used up, so rendering is paused.';
-    if (e.status === 409) return 'The video is not ready yet.';
-    if (e.status === 422) return 'These export settings are not valid.';
+    if (e.status === 402) return 'The monthly budget is used up, so rendering is paused until next month.';
+    if (e.status === 409) return 'The video isn’t ready yet. Try again in a moment.';
+    if (e.status === 422) return 'These export settings aren’t valid. Change them, then try again.';
     if (e.status === 0) return e.message;
   }
-  return 'Could not start the render. Try again.';
+  return 'Couldn’t start the render. Try again.';
 }

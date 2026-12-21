@@ -93,7 +93,7 @@ test('a processing failure shows the error, Back to videos and Retry', async ({ 
   await uploadKnobs(page, 'fail=transcribing');
   await uploadShort(page);
   const alert = page.getByRole('alert');
-  await expect(alert).toContainText("transcription service didn't respond", { timeout: 10_000 });
+  await expect(alert).toContainText('transcription service didn’t respond', { timeout: 10_000 });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Couldn’t process this video');
   await expect(page.locator('[data-state=failed]')).toContainText('Transcribing');
   await expect(page.getByRole('link', { name: 'Back to videos' })).toBeVisible();
@@ -107,7 +107,7 @@ test('a non-retryable failure has no Retry button', async ({ page }) => {
   await signIn(page);
   await uploadKnobs(page, 'fail=ingesting&retryable=0');
   await uploadShort(page);
-  await expect(page.getByRole('alert')).toContainText("couldn't read this video", { timeout: 10_000 });
+  await expect(page.getByRole('alert')).toContainText('couldn’t read this video', { timeout: 10_000 });
   await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Back to videos' }).click();
   await expect(page.getByTestId('video-card')).toContainText('Failed');

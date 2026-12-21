@@ -29,10 +29,10 @@ const JOB_OF: Record<string, string> = {
   ready: 'translate',
 };
 const FAIL_MESSAGE: Record<string, string> = {
-  queued: "We couldn't read this video file. Try exporting it again as MP4.",
-  ingesting: "We couldn't read this video file. Try exporting it again as MP4.",
-  transcribing: "The transcription service didn't respond. This is usually temporary.",
-  translating: "The translation service didn't respond. This is usually temporary.",
+  queued: 'We couldn’t read this video file. Try exporting it again as MP4.',
+  ingesting: 'We couldn’t read this video file. Try exporting it again as MP4.',
+  transcribing: 'The transcription service didn’t respond. This is usually temporary, so try again.',
+  translating: 'The translation service didn’t respond. This is usually temporary, so try again.',
 };
 
 interface Upload {
@@ -126,7 +126,7 @@ function toJson(p: MockProject) {
 function setStage(p: MockProject, status: string) {
   if (p.failAt === status) {
     p.status = 'failed';
-    p.error = FAIL_MESSAGE[status] ?? 'Processing failed.';
+    p.error = FAIL_MESSAGE[status] ?? 'Processing failed. Try again.';
     p.job = { kind: JOB_OF[status] ?? 'ingest', state: 'failed', progress: 0, error: p.error };
     return;
   }
@@ -168,6 +168,30 @@ const POSTER =
   '<stop offset="0" stop-color="#142d78"/><stop offset="1" stop-color="#8c0a14"/></linearGradient></defs>' +
   '<rect width="90" height="160" fill="url(#g)"/><path d="M35 62v36l30-18z" fill="#fff" opacity=".8"/></svg>';
 
+
+/** The E2E suite's default editor id: always ready but never stored, so it isn't listed (the
+ *  videos list stays empty) and can't be deleted. Its media are the shared 10 s fixtures. */
+function demoProject(): MockProject {
+  const t = now();
+  return {
+    id: 'demo',
+    title: 'ciao-roma', // clean_title('ciao-roma.mp4')
+    status: 'ready',
+    created_at: t - 600,
+    expires_at: t - 600 + 24 * 3600,
+    w: 360,
+    h: 640,
+    duration: 10,
+    fps: 25,
+    hdr: false,
+    error: null,
+    job: { kind: 'translate', state: 'done', progress: 1, error: null },
+    upload: null,
+    renders: [],
+    failAt: null,
+    failRetryable: false,
+  };
+}
 
 /** Ready-made projects for POST /api/_mock/seed (the videos-list stress state). */
 function seedMany(): MockProject[] {
@@ -346,7 +370,7 @@ const routes: Route[] = [
     method: 'GET',
     path: '/api/projects/:id',
     handle(ctx) {
-      const p = findProject(ctx.session, ctx.params.id);
+      const p = findProject(ctx.session, ctx.params.id) ?? (ctx.params.id === 'demo' ? demoProject() : undefined);
       if (!p) return fail(404, 'Not found.', 'not_found');
       advance(p);
       const body = JSON.stringify(toJson(p));
