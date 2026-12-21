@@ -1,69 +1,54 @@
 <script lang="ts">
-  // 409 on save: "keep mine / take theirs". A modal <dialog> (showModal traps focus);
-  // Escape does not close it, a choice is required.
+  // 409 on save: "keep mine / take theirs". A modal Sheet that can't be dismissed (no close
+  // button; Escape, backdrop and drag do nothing; a forced close reopens): a choice is required.
+  // Focus starts on the title, not on "Take theirs" (which drops the user's own edits).
   import type { Autosave } from '../lib/autosave.svelte';
+  import Sheet from './Sheet.svelte';
 
   let { autosave }: { autosave: Autosave } = $props();
 
-  let dialog: HTMLDialogElement | undefined = $state();
   const open = $derived(autosave.status === 'conflict');
-
-  $effect(() => {
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
-  });
-
-  function oncancel(e: Event) {
-    e.preventDefault();
-  }
-
-  // Chromium lets a repeated Escape close the dialog anyway; reopen until the user chooses.
-  function onclose() {
-    if (autosave.status === 'conflict') dialog?.showModal();
-  }
 </script>
 
-<dialog
-  bind:this={dialog}
-  class="conflict"
-  aria-labelledby="conflict-title"
-  aria-describedby="conflict-desc"
-  data-testid="conflict-dialog"
-  {oncancel}
-  {onclose}
+<Sheet
+  title="This video was changed elsewhere"
+  titleId="conflict-title"
+  describedby="conflict-desc"
+  testid="conflict-dialog"
+  {open}
+  dismissible={false}
 >
-  <h2 id="conflict-title">This video was changed elsewhere</h2>
   <p id="conflict-desc">
     The captions were saved from another tab or device since you opened them. Keep your version
     (it replaces theirs), or take theirs (your recent changes here are dropped and undo is cleared).
   </p>
-  <div class="choices">
-    <button class="btn" type="button" onclick={() => autosave.takeTheirs()}>Take theirs</button>
-    <button class="btn btn-primary" type="button" onclick={() => autosave.keepMine()}>Keep mine</button>
-  </div>
-</dialog>
+
+  {#snippet footer()}
+    <div class="choices">
+      <button class="btn" type="button" onclick={() => autosave.takeTheirs()}>Take theirs</button>
+      <button class="btn btn-primary" type="button" onclick={() => autosave.keepMine()}>Keep mine</button>
+    </div>
+  {/snippet}
+</Sheet>
 
 <style>
-  .conflict {
-    max-width: min(28rem, calc(100vw - 2 * var(--space-4)));
-    padding: var(--space-5);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--surface-3);
-    color: var(--text);
-  }
-  .conflict::backdrop {
-    background: var(--scrim);
-  }
-  h2 {
-    margin-top: 0;
-    font-size: var(--text-lg);
+  p {
+    margin: 0;
+    color: var(--text-muted);
   }
   .choices {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
     gap: var(--space-3);
+  }
+  .choices .btn {
+    flex: 1 1 0;
+  }
+  @media (min-width: 768px) {
+    .choices {
+      justify-content: flex-end;
+    }
+    .choices .btn {
+      flex: none;
+    }
   }
 </style>

@@ -6,6 +6,8 @@
   import type { Editor, ExportSettings } from '../lib/editor.svelte';
   import { previewFrame, renderError, startRender } from '../lib/renders';
   import { router } from '../lib/router.svelte';
+  import Icon from './Icon.svelte';
+  import Sheet from './Sheet.svelte';
 
   let {
     id,
@@ -37,9 +39,12 @@
     ['top', 'Top'],
     ['custom', 'Custom'],
   ] as const;
+  const FILLS = [
+    ['blur', 'Blur'],
+    ['color', 'Colour'],
+  ] as const;
   const CUSTOM_Y = 0.8;
 
-  let dlg: HTMLDialogElement;
   let busy = $state(false);
   let error = $state('');
   let notice = $state('');
@@ -53,22 +58,10 @@
   const exp = $derived(editor.doc.export);
   const style = $derived(editor.doc.style);
   const position = $derived(style.y != null ? 'custom' : style.position === 'top' ? 'top' : 'bottom');
-  $effect(() => {
-    dlg.showModal();
-    return () => {
-      previewAbort?.abort();
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-      if (dlg.open) dlg.close();
-    };
+  $effect(() => () => {
+    previewAbort?.abort();
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
   });
-
-  function close() {
-    dlg.close();
-  }
-
-  function onBackdrop(e: MouseEvent) {
-    if (e.target === dlg) close();
-  }
 
   function setPosition(p: string) {
     if (p === 'custom') editor.setStyle({ y: style.y ?? CUSTOM_Y });
@@ -81,7 +74,7 @@
     error = '';
     try {
       if (flush && !(await flush())) {
-        error = "Your latest edits aren't saved yet. Check your connection, then try again.";
+        error = 'Your latest edits aren’t saved yet. Check your connection, then try again.';
         return;
       }
       const r = await startRender(id, $state.snapshot(editor.doc.export) as ExportSettings);
@@ -131,295 +124,336 @@
   }
 </script>
 
-<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<dialog
-  bind:this={dlg}
-  class="sheet"
-  aria-labelledby="export-title"
-  data-testid="export-sheet"
-  onclose={onclose}
-  onclick={onBackdrop}
->
-  <div class="inner">
-    <div class="head">
-      <h2 id="export-title">Export</h2>
-      <button class="btn" type="button" onclick={close}>Close</button>
-    </div>
 
-    <fieldset class="seg-group">
+{#snippet segmented(
+  name: string,
+  options: readonly (readonly [string, string])[],
+  value: string,
+  set: (v: string) => void,
+)}
+  <!-- Radios + labels (E2E and screen readers see a radio group); the raised pill is one
+       element that slides to the checked option. -->
+  <div
+    class="segmented slide"
+    style:--i={Math.max(0, options.findIndex(([v]) => v === value))}
+    style:--n={options.length}
+  >
+    <span class="thumb" aria-hidden="true"></span>
+    {#each options as [v, label] (v)}
+      <input
+        class="visually-hidden"
+        type="radio"
+        id="{name}-{v}"
+        {name}
+        value={v}
+        checked={value === v}
+        onchange={() => set(v)}
+      />
+      <label for="{name}-{v}">{label}</label>
+    {/each}
+  </div>
+{/snippet}
+
+<Sheet title="Export" titleId="export-title" testid="export-sheet" {onclose}>
+  <div class="content">
+    <fieldset>
       <legend>Captions</legend>
-      <div class="seg">
-        {#each CAPTIONS as [value, label] (value)}
-          <label class="seg-item">
-            <input
-              class="visually-hidden"
-              type="radio"
-              name="export-captions"
-              {value}
-              checked={exp.captions === value}
-              onchange={() => editor.setExport({ captions: value })}
-            />
-            <span>{label}</span>
-          </label>
-        {/each}
-      </div>
+      {@render segmented('export-captions', CAPTIONS, exp.captions, (v) =>
+        editor.setExport({ captions: v as ExportSettings['captions'] }),
+      )}
     </fieldset>
 
-    <button
-      class="btn btn-primary btn-block render"
-      type="button"
-      disabled={busy}
-      onclick={render}
-    >
-      {busy ? 'Starting…' : 'Render'}
-    </button>
-    {#if error}<p class="error" role="alert">{error}</p>{/if}
-
     <details class="more">
-      <summary>More options</summary>
-      <div class="opts">
-
-      <div class="field">
-        <label for="export-aspect">Framing</label>
-        <select
-          id="export-aspect"
-          value={exp.aspect}
-          onchange={(e) => editor.setExport({ aspect: e.currentTarget.value })}
-        >
-          {#each ASPECTS as [value, label] (value)}
-            <option {value}>{label}</option>
-          {/each}
-        </select>
-      </div>
-
-      {#if exp.aspect !== 'source'}
-        <fieldset class="seg-group">
-          <legend>Fill the empty space with</legend>
-          <div class="seg">
-            {#each [['blur', 'Blur'], ['color', 'Colour']] as [value, label] (value)}
-              <label class="seg-item">
-                <input
-                  class="visually-hidden"
-                  type="radio"
-                  name="export-fill"
-                  {value}
-                  checked={exp.fill === value}
-                  onchange={() => editor.setExport({ fill: value })}
-                />
-                <span>{label}</span>
-              </label>
-            {/each}
+      <summary>More options<Icon name="chevron-down" size={18} /></summary>
+      <div class="clip">
+        <div class="opts">
+          <div class="field">
+            <label for="export-aspect">Framing</label>
+            <span class="select">
+              <select
+                id="export-aspect"
+                value={exp.aspect}
+                onchange={(e) => editor.setExport({ aspect: e.currentTarget.value })}
+              >
+                {#each ASPECTS as [value, label] (value)}
+                  <option {value}>{label}</option>
+                {/each}
+              </select>
+              <span class="caret"><Icon name="chevron-down" size={16} /></span>
+            </span>
           </div>
-          {#if exp.fill === 'color'}
-            <label class="row">
-              <span>Colour</span>
-              <input
-                class="swatch"
-                type="color"
-                value={exp.fill_color.toLowerCase()}
-                oninput={(e) => editor.setExport({ fill_color: e.currentTarget.value })}
-              />
-            </label>
+
+          {#if exp.aspect !== 'source'}
+            <fieldset>
+              <legend>Fill the empty space with</legend>
+              {@render segmented('export-fill', FILLS, exp.fill, (v) => editor.setExport({ fill: v }))}
+              {#if exp.fill === 'color'}
+                <label class="colour">
+                  <span>Colour</span>
+                  <input
+                    type="color"
+                    value={exp.fill_color.toLowerCase()}
+                    oninput={(e) => editor.setExport({ fill_color: e.currentTarget.value })}
+                  />
+                </label>
+              {/if}
+            </fieldset>
           {/if}
-        </fieldset>
-      {/if}
 
-      <div class="field">
-        <label for="export-size">Caption size <output for="export-size">{style.size.toFixed(2)}×</output></label>
-        <input
-          id="export-size"
-          class="range"
-          type="range"
-          min="0.6"
-          max="1.6"
-          step="0.05"
-          value={style.size}
-          oninput={(e) => editor.setStyle({ size: Number(e.currentTarget.value) })}
-        />
-      </div>
-
-      <fieldset class="seg-group">
-        <legend>Caption position</legend>
-        <div class="seg">
-          {#each POSITIONS as [value, label] (value)}
-            <label class="seg-item">
-              <input
-                class="visually-hidden"
-                type="radio"
-                name="export-position"
-                {value}
-                checked={position === value}
-                onchange={() => setPosition(value)}
-              />
-              <span>{label}</span>
+          <div class="field">
+            <label for="export-size">
+              <span>Caption size</span>
+              <output class="tnum muted" for="export-size">{style.size.toFixed(2)}×</output>
             </label>
-          {/each}
+            <input
+              id="export-size"
+              class="range"
+              type="range"
+              min="0.6"
+              max="1.6"
+              step="0.05"
+              value={style.size}
+              oninput={(e) => editor.setStyle({ size: Number(e.currentTarget.value) })}
+            />
+          </div>
+
+          <fieldset>
+            <legend>Caption position</legend>
+            {@render segmented('export-position', POSITIONS, position, setPosition)}
+            {#if position === 'custom'}
+              <label class="visually-hidden" for="export-y">Height on screen</label>
+              <input
+                id="export-y"
+                class="range"
+                type="range"
+                min="0.05"
+                max="0.95"
+                step="0.01"
+                value={style.y ?? CUSTOM_Y}
+                aria-valuetext={`${Math.round((style.y ?? CUSTOM_Y) * 100)}% from the top`}
+                oninput={(e) => editor.setStyle({ y: Number(e.currentTarget.value) })}
+              />
+              <p class="hint muted"><span>Top</span><span>Bottom</span></p>
+            {/if}
+          </fieldset>
+
+          <label class="toggle">
+            <input class="visually-hidden" type="checkbox" role="switch" bind:checked={correctionsOn} />
+            <span>Mark Italian mistakes (corrections)</span>
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+          {#if correctionsOn}
+            <div class="sub">
+              <p class="muted">This re-runs corrections on the Italian lines. Existing marks may change.</p>
+              <button class="btn" type="button" disabled={correctionsBusy} onclick={runCorrections}>
+                {correctionsBusy ? 'Starting…' : 'Run corrections'}
+              </button>
+            </div>
+          {/if}
+
+          <label class="toggle">
+            <input
+              class="visually-hidden"
+              type="checkbox"
+              role="switch"
+              checked={exp.whatsapp}
+              onchange={(e) => editor.setExport({ whatsapp: e.currentTarget.checked })}
+            />
+            <span>Also make a WhatsApp-friendly copy (smaller, 720p)</span>
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+
+          <div class="preview">
+            <button class="btn btn-block" type="button" disabled={previewBusy} onclick={preview}>
+              {previewBusy ? 'Making preview…' : 'Preview frame'}
+            </button>
+            {#if previewError}<p class="error" role="alert">{previewError}</p>{/if}
+            {#if previewUrl}
+              <img src={previewUrl} alt="Preview of the exported frame at the playhead" data-testid="export-preview" />
+            {/if}
+          </div>
         </div>
-        {#if position === 'custom'}
-          <label class="visually-hidden" for="export-y">Height on screen</label>
-          <input
-            id="export-y"
-            class="range"
-            type="range"
-            min="0.05"
-            max="0.95"
-            step="0.01"
-            value={style.y ?? CUSTOM_Y}
-            aria-valuetext={`${Math.round((style.y ?? CUSTOM_Y) * 100)}% from the top`}
-            oninput={(e) => editor.setStyle({ y: Number(e.currentTarget.value) })}
-          />
-          <p class="muted hint"><span>Top</span><span>Bottom</span></p>
-        {/if}
-      </fieldset>
-
-      <label class="toggle">
-        <input class="visually-hidden" type="checkbox" role="switch" bind:checked={correctionsOn} />
-        <span class="switch" aria-hidden="true"></span>
-        <span>Mark Italian mistakes (corrections)</span>
-      </label>
-      {#if correctionsOn}
-        <div class="sub">
-          <p class="muted">This re-runs corrections on the Italian lines. Existing marks may change.</p>
-          <button class="btn" type="button" disabled={correctionsBusy} onclick={runCorrections}>
-            {correctionsBusy ? 'Starting…' : 'Run corrections'}
-          </button>
-        </div>
-      {/if}
-
-      <label class="toggle">
-        <input
-          class="visually-hidden"
-          type="checkbox"
-          role="switch"
-          checked={exp.whatsapp}
-          onchange={(e) => editor.setExport({ whatsapp: e.currentTarget.checked })}
-        />
-        <span class="switch" aria-hidden="true"></span>
-        <span>Also make a WhatsApp-friendly copy (smaller, 720p)</span>
-      </label>
-
-      <div class="preview">
-        <button class="btn btn-block" type="button" disabled={previewBusy} onclick={preview}>
-          {previewBusy ? 'Making preview…' : 'Preview frame'}
-        </button>
-        {#if previewError}<p class="error" role="alert">{previewError}</p>{/if}
-        {#if previewUrl}
-          <img src={previewUrl} alt="Preview of the exported frame at the playhead" data-testid="export-preview" />
-        {/if}
-      </div>
       </div>
     </details>
 
     <p class="status" role="status" data-testid="export-notice">{notice}</p>
   </div>
-</dialog>
+
+  {#snippet footer()}
+    {#if error}<p class="error" role="alert">{error}</p>{/if}
+    <button class="btn btn-primary btn-block render" type="button" disabled={busy} onclick={render}>
+      {busy ? 'Starting…' : 'Render'}
+    </button>
+  {/snippet}
+</Sheet>
 
 <style>
-  .sheet {
-    margin: auto auto 0;
-    width: 100%;
-    max-width: 34rem;
-    max-height: 92dvh;
-    padding: 0;
-    border: 1px solid var(--border);
-    border-bottom: 0;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    background: var(--surface-3);
-    color: var(--text);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .sheet::backdrop {
-    background: var(--scrim);
-  }
-  .inner {
+  .content {
     display: grid;
-    gap: var(--space-4);
-    padding: var(--space-4);
-    padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
-  }
-  .head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .head h2 {
-    margin: 0;
+    gap: var(--space-2);
   }
   fieldset {
+    min-width: 0;
     margin: 0;
     padding: 0;
     border: 0;
-    min-width: 0;
   }
   legend,
-  .field label {
+  .field > label {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
     margin-bottom: var(--space-2);
+    padding: 0;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
     font-weight: 600;
   }
   .field {
-    margin-bottom: 0;
-  }
-  .seg {
-    display: flex;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-  }
-  .seg-item {
-    position: relative;
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--target);
-    padding: 0 var(--space-2);
-    background: var(--surface);
-    cursor: pointer;
-    text-align: center;
-  }
-  .seg-item + .seg-item {
-    border-left: 1px solid var(--border);
-  }
-  .seg-item:has(input:checked) {
-    background: var(--accent);
-    color: var(--accent-contrast);
-    font-weight: 600;
-  }
-  .seg-item:has(input:focus-visible),
-  .toggle:has(input:focus-visible) .switch {
-    outline: 2px solid var(--focus);
-    outline-offset: -2px;
-  }
-  .render {
-    font-size: var(--text-lg);
-    min-height: 52px;
-  }
-  .error {
+    gap: 0;
     margin: 0;
-    color: var(--danger);
   }
-  .opts {
-    display: grid;
-    gap: var(--space-4);
-    padding-top: var(--space-2);
+
+  /* Segmented control with one sliding pill (the app.css .segmented paints a pill per checked
+     label; here the labels stay transparent and .thumb moves instead). */
+  .slide {
+    position: relative;
+    isolation: isolate;
+  }
+  .slide > input:checked + label {
+    background: transparent;
+    box-shadow: none;
+  }
+  .slide > label {
+    --press-scale: 1;
+  }
+  .thumb {
+    position: absolute;
+    z-index: -1;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc((100% - 6px - (var(--n) - 1) * 2px) / var(--n));
+    border-radius: calc(var(--radius-md) - 3px);
+    background: var(--surface-3);
+    box-shadow: var(--shadow-1);
+    translate: calc(var(--i) * (100% + 2px)) 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .thumb {
+      transition: translate var(--dur) var(--ease-out);
+    }
+  }
+  @media (prefers-color-scheme: dark) {
+    .thumb {
+      /* Dark raises by lightness: the pill sits above the tonal track. */
+      background: var(--fill-2); /* over the track's --fill-1: one step lighter */
+      box-shadow: var(--shadow-1);
+    }
+  }
+
+  /* More options: the content opens by animating its grid row 0fr → 1fr (::details-content,
+     progressive enhancement; elsewhere it opens at once). */
+  .more {
+    margin-top: var(--space-2);
   }
   summary {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     min-height: var(--target);
-    cursor: pointer;
+    margin: 0 calc(-1 * var(--space-2));
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-md);
+    color: var(--text);
     font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+    --press-scale: 1;
+    transition: background-color var(--dur-fast) var(--ease);
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary:active {
+    background: var(--pressed);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    summary:hover {
+      background: var(--hover);
+    }
+  }
+  summary :global(.icon) {
+    color: var(--text-muted);
+  }
+  .more[open] summary :global(.icon) {
+    rotate: 180deg;
+  }
+  .more::details-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition:
+      grid-template-rows var(--dur) var(--ease-out),
+      content-visibility var(--dur) allow-discrete;
+  }
+  .more[open]::details-content {
+    grid-template-rows: 1fr;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    summary :global(.icon) {
+      transition: rotate var(--dur) var(--ease-out);
+    }
+    .more::details-content {
+      transition-duration: var(--dur-sheet);
+      transition-timing-function: var(--ease-drawer);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .more::details-content {
+      transition: content-visibility var(--dur) allow-discrete;
+    }
+  }
+  .clip {
+    min-height: 0;
+    overflow: clip; /* not hidden: a hidden box is a scroll container that focus can scroll */
+    /* room for focus rings inside the clipping box */
+    margin: 0 -4px;
+    padding: 0 4px;
+  }
+  .opts {
+    display: grid;
+    gap: var(--space-5);
+    padding: var(--space-2) 0 var(--space-3);
+    opacity: 0;
+    transition: opacity var(--dur) var(--ease-out);
+  }
+  .more[open] .opts {
+    opacity: 1;
+  }
+
+  .select {
+    position: relative;
+    display: block;
   }
   select {
+    width: 100%;
     height: var(--target);
-    min-height: var(--target);
-    padding: 0 var(--space-3);
+    padding: 0 2.5rem 0 var(--space-3);
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-md);
     background: var(--bg);
     color: var(--text);
     font: inherit;
+    appearance: none; /* WebKit ignores the height of a native menulist */
+  }
+  .caret {
+    position: absolute;
+    right: var(--space-3);
+    top: 50%;
+    translate: 0 -50%;
+    display: inline-flex;
+    color: var(--text-muted);
+    pointer-events: none;
   }
   .range {
     width: 100%;
@@ -433,24 +467,30 @@
     margin: 0;
     font-size: var(--text-sm);
   }
-  .row {
+  .colour {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: var(--space-3);
     margin-top: var(--space-3);
   }
-  .swatch {
-    width: 64px;
+  .colour input {
+    width: 4rem;
     height: var(--target);
-    padding: 2px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    padding: 3px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
     background: var(--bg);
+    cursor: pointer;
   }
+
+  /* Switch rows: label left, switch right (iOS settings pattern). */
   .toggle {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    justify-content: space-between;
+    gap: var(--space-4);
     min-height: var(--target);
     cursor: pointer;
   }
@@ -460,40 +500,51 @@
     width: 44px;
     height: 26px;
     border-radius: var(--radius-pill);
-    background: var(--surface-2);
-    border: 1px solid var(--border-strong);
-    transition: background var(--dur-fast) var(--ease);
+    background: var(--fill-1);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    transition:
+      background-color var(--dur-fast) var(--ease),
+      box-shadow var(--dur-fast) var(--ease);
   }
   .switch::after {
     content: '';
     position: absolute;
-    top: 2px;
-    left: 2px;
+    top: 3px;
+    left: 3px;
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    background: var(--bg);
-    box-shadow: var(--shadow-1);
+    background: var(--text-muted);
+    transition: background-color var(--dur-fast) var(--ease);
   }
   @media (prefers-reduced-motion: no-preference) {
     .switch::after {
-      transition: transform var(--dur-fast) var(--ease);
+      transition:
+        background-color var(--dur-fast) var(--ease),
+        translate var(--dur) var(--ease-out);
     }
   }
   .toggle:has(input:checked) .switch {
     background: var(--accent);
-    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
   }
   .toggle:has(input:checked) .switch::after {
-    transform: translateX(18px);
+    background: var(--accent-contrast);
+    translate: 18px 0;
+  }
+  .toggle:has(input:focus-visible) .switch {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
   .sub {
     display: grid;
+    justify-items: start;
     gap: var(--space-2);
-    padding-left: calc(44px + var(--space-3));
+    margin-top: calc(-1 * var(--space-3));
   }
   .sub p {
     margin: 0;
+    font-size: var(--text-sm);
   }
   .preview {
     display: grid;
@@ -504,7 +555,16 @@
     max-height: 50dvh;
     object-fit: contain;
     border-radius: var(--radius-md);
-    background: var(--surface);
+    background: var(--stage);
+  }
+
+  .render {
+    min-height: calc(var(--target) + var(--space-2));
+    font-size: var(--text-md);
+  }
+  .error {
+    margin: 0 0 var(--space-3);
+    color: var(--danger);
   }
   .status {
     margin: 0;

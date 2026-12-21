@@ -118,6 +118,16 @@ with a pointer-capture wrapper (`data-scrubber`) for tap-to-seek on iOS. Floatin
 `--surface-3` + `--shadow-2` (light), `--surface-2` + inset top highlight (dark). Speaker colours as
 UI accents in dark mode: `color-mix(in oklab, var(--spk) 55%, var(--text))`.
 
+Sheets, dialogs, toast (P3): every modal uses `components/Sheet.svelte` (`<dialog>` +
+`showModal()`): bottom sheet with grab handle and drag-to-dismiss on phones, centred dialog from
+768 px; enter via `@starting-style` (`--dur-sheet`, `--ease-drawer`), exit keeps a `closing` state
+then calls `close()`; `dismissible = false` for forced choices (ConflictDialog); primary action in
+the pinned `footer` snippet. Segmented controls with a moving `.thumb` (labels stay transparent).
+Switch rows: label left, switch right (iOS settings pattern), `input role=switch` visually hidden.
+Speaker colours: preset swatch group + "Custom" (`<input type=color>`). Scroll-free clipping uses
+`overflow: clip`, not `hidden` (a hidden box is a scroll container focus can scroll). Undo toast:
+6 s, live region always in the DOM, hides early once anything else changes the undo stack.
+
 Shared classes in `app.css`: `.tnum`, `.btn`, `.btn-primary`, `.btn-block`, `.field`, `.muted`,
 `.visually-hidden`, `.page`, `.page-narrow`, `.split`, `.sticky`.
 

@@ -9,6 +9,10 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-prac
 
 /** Serious/critical axe violations on the page as it is now (one line per node). */
 async function audit(page: Page, label: string): Promise<string[]> {
+  // Sheets fade in: let enter transitions finish, or axe measures contrast mid-fade.
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
+  );
   const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   return violations
     .filter((v) => v.impact === 'serious' || v.impact === 'critical')
