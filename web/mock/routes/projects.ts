@@ -10,7 +10,11 @@
 // Processing advances one stage per GET /api/projects/:id, so tests are fast.
 // POST /api/uploads takes an optional `name` (file name → project `title`, as clean_title()).
 // POST /api/projects/:id/retry restarts a retryable failure → 202 {project_id, stage}.
+// Mock-only: POST /api/_mock/seed `{set: 'many'}` replaces this session's projects with 9
+// cards in mixed states (incl. ready 'stress' + 'single', whose captions are the stress
+// fixtures in fixtures/docs.ts). Nothing is seeded unless a test calls it.
 import { env } from '../env.ts';
+import { STRESS_TITLE } from '../fixtures/docs.ts';
 import { fail, type Ctx, type Reply, type Route, type Session } from '../types.ts';
 
 const MB = 1024 * 1024;
@@ -163,6 +167,52 @@ const POSTER =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 160"><defs><linearGradient id="g" x2="0" y2="1">' +
   '<stop offset="0" stop-color="#142d78"/><stop offset="1" stop-color="#8c0a14"/></linearGradient></defs>' +
   '<rect width="90" height="160" fill="url(#g)"/><path d="M35 62v36l30-18z" fill="#fff" opacity=".8"/></svg>';
+
+
+/** Ready-made projects for POST /api/_mock/seed (the videos-list stress state). */
+function seedMany(): MockProject[] {
+  const t = now();
+  const base = (id: string, title: string, ageMin: number): MockProject => ({
+    id,
+    title,
+    status: 'ready',
+    created_at: t - ageMin * 60,
+    expires_at: t - ageMin * 60 + 24 * 3600,
+    w: 1080,
+    h: 1920,
+    duration: null,
+    fps: 30,
+    hdr: false,
+    error: null,
+    job: null,
+    upload: null,
+    renders: [],
+    failAt: null,
+    failRetryable: true,
+  });
+  const job = (kind: string, state: string, progress: number, error: string | null = null) => ({
+    kind,
+    state,
+    progress,
+    error,
+  });
+  const failed = (p: MockProject, stage: string, retryable: boolean): MockProject => {
+    const error = FAIL_MESSAGE[stage];
+    return { ...p, status: 'failed', error, failRetryable: retryable, job: job(JOB_OF[stage], 'failed', 0, error) };
+  };
+  return [
+    { ...base('seed-uploading', 'Lezione di cucina parte 2', 1), status: 'uploading', w: null, h: null },
+    { ...base('seed-queued', 'Aperitivo sul terrazzo', 2), status: 'queued', w: null, h: null, job: job('ingest', 'queued', 0) },
+    { ...base('seed-transcribing', STRESS_TITLE, 4), status: 'transcribing', duration: 95, job: job('transcribe', 'running', 0.4) },
+    { ...base('seed-translating', 'Mercato di Porta Palazzo', 7), status: 'translating', duration: 61.2, job: job('translate', 'running', 0.4) },
+    { ...base('stress', STRESS_TITLE, 30), duration: 174.5 },
+    { ...base('single', 'Ciao', 45), duration: 3.2 },
+    failed({ ...base('seed-failed', 'Telefonata con zia Carla', 60), duration: 42.5 }, 'transcribing', true),
+    failed({ ...base('seed-failed-hard', '', 90), w: null, h: null }, 'ingesting', false),
+    // Created ~23.7 h ago: "expires in 20 min".
+    { ...base('seed-expiring', 'Gita a Bologna', 24 * 60 - 20), duration: 179 },
+  ];
+}
 
 const routes: Route[] = [
   {
@@ -340,6 +390,18 @@ const routes: Route[] = [
     handle(ctx) {
       if (!findProject(ctx.session, ctx.params.id)) return fail(404, 'Not found.', 'not_found');
       return { body: POSTER, headers: { 'Content-Type': 'image/svg+xml' } };
+    },
+  },
+  {
+    method: 'POST',
+    path: '/api/_mock/seed',
+    async handle(ctx) {
+      const body = await ctx.json<{ set?: unknown }>();
+      if (body?.set !== 'many') return fail(422, "Unknown seed set (try 'many').", 'invalid_body');
+      const m = projectsOf(ctx.session);
+      m.clear();
+      for (const p of seedMany()) m.set(p.id, p);
+      return { body: { projects: [...m.keys()] } };
     },
   },
 ];

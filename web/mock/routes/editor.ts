@@ -1,12 +1,13 @@
 // Editor playback + captions: GET/PUT /api/projects/:id/captions (version, ETag "v{n}",
 // If-Match → 428/409 like app/api/captions.py), POST retranslate (deterministic fake:
 // "Retranslated: <source line>"), proxy.mp4 (Range), poster.jpg, peaks.json.
-// Any project id gets the sample doc in fixtures/captions.json (per session, so parallel
-// tests don't see each other's saves). Media are tiny synthetic fixtures (testsrc2 + sine).
+// Any project id gets the sample doc in fixtures/captions.json, except the stress fixtures
+// 'stress' (60 blocks, 6 speakers) and 'single' (1 block) from fixtures/docs.ts; per session,
+// so parallel tests don't see each other's saves. Media are tiny synthetic fixtures (testsrc2 + sine).
 // PUT checks each block's `it` markup (422 bad_markup {block_id, message}, like the backend).
 // Test knob: POST /api/_mock/projects/:id/captions/bump `{it?}` = a save from another device
 // (version + 1; `it` replaces the first block's Italian text) → the next PUT gets a 409.
-import sample from '../fixtures/captions.json' with { type: 'json' };
+import { captionDocFor } from '../fixtures/docs.ts';
 import { MarkupError, parseIt } from '../../src/lib/markup.ts';
 import { fail, type Ctx, type Reply, type Route } from '../types.ts';
 
@@ -17,7 +18,7 @@ const key = (ctx: Ctx) => `${ctx.session.id}:${ctx.params.id}`;
 
 function docFor(ctx: Ctx): Doc {
   let d = docs.get(key(ctx));
-  if (!d) docs.set(key(ctx), (d = structuredClone(sample) as Doc));
+  if (!d) docs.set(key(ctx), (d = captionDocFor(ctx.params.id)));
   return d;
 }
 
