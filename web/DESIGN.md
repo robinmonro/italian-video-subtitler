@@ -92,6 +92,14 @@ Icons (P0.3): `components/Icon.svelte`, 22 inline SVGs (24 grid, 1.75 stroke, `c
 
 Interaction base (P0.4, `app.css`): every `button`/`summary`/`[role=button]`/`.btn` gets press scale, `touch-action: manipulation`, no text selection; hover only under `(hover: hover) and (pointer: fine)`.
 
+Controls (P0.5, `app.css`): `.btn` = tonal secondary (`--fill-1`, no border); `.btn-primary`
+(accent fill, **one per view**); `.btn-ghost` (toolbar/low emphasis); `.btn-danger` (confirmed
+destructive only); modifiers `.btn-icon` (square, needs `aria-label`), `.btn-sm` (compact on fine
+pointers only), `.btn-block`. `.segmented` (tonal track, selected = raised `--surface-3` pill; buttons
+with `aria-pressed`/`aria-checked` or radio + label). `.chip` + `.chip-ok/-warn/-danger/-accent`
+(status chips always carry an icon or text). `kbd` styled for shortcut hints. Borders are for inputs.
+Status tints use `color-mix(in oklab, …)`: mixing in oklch interpolates hue and turns green/red blue.
+
 Shared classes in `app.css`: `.tnum`, `.btn`, `.btn-primary`, `.btn-block`, `.field`, `.muted`,
 `.visually-hidden`, `.page`, `.page-narrow`, `.split`, `.sticky`.
 
@@ -127,6 +135,6 @@ What makes the UI feel unfinished today (fixes are in the polish plan):
 ## 7. Decision log
 
 - 2026-12-21: front-end craft guide + screenshot loop (`npm run shots`) added; polish plan written.
-- 2026-12-21: P0.3 icon set, P0.4 interaction base layer.
+- 2026-12-21: P0.3 icon set, P0.4 interaction base layer, P0.2 OKLCH tokens, P0.5 control variants.
 - 2026-12-21: direction Quiet Studio; no Italian theming; system UI + Schibsted Grotesk display; one render-ready celebration.
 - 2026-12-21: P0.2 tokens rebuilt in OKLCH (slate neutrals at hue 265, accent = spk-1 ink blue, dark mode raised by lightness, `--stage` dark in both themes); sheets/dialogs/menus moved to `--surface-3`; type scale + display-face token; theme-color metas.

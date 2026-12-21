@@ -64,6 +64,14 @@
   /* State layers: paint over any surface (background-image or a second background). */
   --hover: color-mix(in oklch, var(--text) 5%, transparent);
   --pressed: color-mix(in oklch, var(--text) 9%, transparent);
+  /* Tonal fills for secondary controls and segmented tracks: a tint of --text, so they read on
+     any surface (bg, surface, sheets) without a border. */
+  --fill-1: color-mix(in oklch, var(--text) 6%, transparent);
+  --fill-2: color-mix(in oklch, var(--text) 11%, transparent);
+  /* Status chips: tinted background + status-coloured text (+ an icon: never colour alone). */
+  --ok-soft: color-mix(in oklab, var(--ok) 10%, var(--bg));
+  --warn-soft: color-mix(in oklab, var(--warn) 10%, var(--bg));
+  --danger-soft: color-mix(in oklab, var(--danger) 9%, var(--bg));
   /* Video stage: the same dark, slightly blue near-black in both themes (the burned captions are
      previewed as they will look on a phone feed). */
   --stage: oklch(0.17 0.012 265);
@@ -126,6 +134,11 @@
     --danger: oklch(0.72 0.15 27);
     --hover: color-mix(in oklch, var(--text) 6%, transparent);
     --pressed: color-mix(in oklch, var(--text) 10%, transparent);
+    --fill-1: color-mix(in oklch, var(--text) 8%, transparent);
+    --fill-2: color-mix(in oklch, var(--text) 13%, transparent);
+    --ok-soft: color-mix(in oklab, var(--ok) 14%, var(--bg));
+    --warn-soft: color-mix(in oklab, var(--warn) 14%, var(--bg));
+    --danger-soft: color-mix(in oklab, var(--danger) 14%, var(--bg));
     --stage: oklch(0.14 0.012 265); /* a step darker than bg so the stage still reads as a stage */
     --scrim: oklch(0.08 0.01 265 / 0.6);
     --shadow-1: 0 1px 2px oklch(0 0 0 / 0.3);
@@ -261,7 +274,11 @@ textarea {
   }
 }
 
-/* Controls */
+/* Controls (P0.5). Hierarchy: one .btn-primary per view; .btn (tonal) for secondary actions;
+   .btn-ghost for toolbar/low-emphasis actions; .btn-danger only for confirmed destructive
+   actions. No borders on buttons: fills carry the shape (borders are for inputs).
+   Modifiers: .btn-icon (square, icon only: needs aria-label), .btn-sm (compact on fine pointers
+   only; touch keeps 44 px), .btn-block (full width). */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -270,39 +287,165 @@ textarea {
   min-height: var(--target);
   min-width: var(--target);
   padding: 0 var(--space-4);
-  border: 1px solid var(--border);
+  border: 1px solid transparent; /* keeps sizes stable; forced-colors mode draws it */
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: var(--fill-1);
+  color: var(--text);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
   text-decoration: none;
   transition:
     background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
     scale var(--dur-press) var(--ease-out);
 }
-.btn:disabled {
-  opacity: 0.5;
+.btn:active:where(:not(:disabled, [aria-disabled='true'])) {
+  background: var(--fill-2); /* touch feedback too, not just hover */
+}
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.45;
   cursor: not-allowed;
 }
 .btn-primary {
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--accent-contrast);
   font-weight: 600;
+}
+.btn-primary:active:where(:not(:disabled, [aria-disabled='true'])) {
+  background: var(--accent-hover);
+}
+.btn-ghost {
+  background: transparent;
+}
+.btn-danger {
+  background: var(--danger);
+  color: var(--on-status);
+  font-weight: 600;
+}
+.btn-icon {
+  padding: 0;
+  width: var(--target);
 }
 .btn-block {
   width: 100%;
   --press-scale: 0.985; /* a full-width bar shrinking 3 % looks like a jump; keep it subtle */
 }
+@media (pointer: fine) {
+  .btn-sm {
+    min-height: 2.25rem;
+    min-width: 2.25rem;
+    padding: 0 var(--space-3);
+    font-size: var(--text-sm);
+    border-radius: var(--radius-sm);
+  }
+  .btn-sm.btn-icon {
+    width: 2.25rem;
+    padding: 0;
+  }
+}
 
 /* Hover only where a real pointer hovers (touch leaves hover "stuck" after a tap). */
 @media (hover: hover) and (pointer: fine) {
   .btn:hover:where(:not(:disabled, [aria-disabled='true'])) {
-    background: var(--surface-2);
+    background: var(--fill-2);
+  }
+  .btn-ghost:hover:where(:not(:disabled, [aria-disabled='true'])) {
+    background: var(--fill-1);
   }
   .btn-primary:hover:where(:not(:disabled, [aria-disabled='true'])) {
     background: var(--accent-hover);
-    border-color: var(--accent-hover);
   }
+  .btn-danger:hover:where(:not(:disabled, [aria-disabled='true'])) {
+    background: color-mix(in oklch, var(--danger) 88%, var(--text));
+  }
+}
+
+/* Segmented control: a tonal track; the selected option is a raised pill.
+   Markup: <div class="segmented" role="radiogroup|group"> with buttons using aria-pressed or
+   aria-checked, or radio inputs + labels (input visually hidden, label after it). */
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--fill-1);
+}
+.segmented > :where(button, label) {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: calc(var(--target) - 6px);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: calc(var(--radius-md) - 3px); /* concentric with the track */
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+.segmented > :where([aria-pressed='true'], [aria-checked='true']),
+.segmented > input:checked + label {
+  background: var(--surface-3);
+  color: var(--text);
+  box-shadow: var(--shadow-1);
+}
+.segmented > input:focus-visible + label {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Chips: small non-interactive labels (status, counts). Status chips need an icon or text. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 1.5rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--fill-1);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+.chip-ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.chip-warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.chip-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.chip-accent {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Keyboard key hint, e.g. <kbd>⌘</kbd><kbd>K</kbd> */
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4em;
+  padding: 0 0.35em;
+  border-radius: var(--radius-sm);
+  background: var(--fill-1);
+  box-shadow: inset 0 -1px 0 var(--border);
+  font: 500 var(--text-xs) / 1.6 var(--font-ui);
+  color: var(--text-muted);
 }
 
 .field {

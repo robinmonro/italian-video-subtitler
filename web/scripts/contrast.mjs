@@ -93,6 +93,15 @@ function resolve(v, vars, depth = 0) {
     const lch = [A.lch[0] * p + B.lch[0] * (1 - p), A.lch[1] * p + B.lch[1] * (1 - p), (h1 + d * (1 - p) + 360) % 360];
     return { rgb: oklchToRgb(lch), alpha: 1, lch };
   }
+  if ((m = v.match(/^color-mix\(in oklab,\s*(.+?)\s+([\d.]+)%,\s*(.+?)\s*\)$/))) {
+    const p = +m[2] / 100;
+    const A = resolve(m[1], vars, depth + 1), B = resolve(m[3], vars, depth + 1);
+    const lab = (x) => { const h = (x.lch[2] * Math.PI) / 180; return [x.lch[0], x.lch[1] * Math.cos(h), x.lch[1] * Math.sin(h)]; };
+    const a = lab(A), b = lab(B);
+    const [L, aa, bb] = a.map((c, i) => c * p + b[i] * (1 - p));
+    const lch = [L, Math.hypot(aa, bb), ((Math.atan2(bb, aa) * 180) / Math.PI + 360) % 360];
+    return { rgb: oklchToRgb(lch), alpha: 1, lch };
+  }
   throw new Error('cannot parse ' + v);
 }
 const over = (fg, bg) => fg.rgb.map((c, i) => c * fg.alpha + bg[i] * (1 - fg.alpha));
@@ -103,7 +112,7 @@ function report(name, vars) {
   console.log(`\n## ${name}\n`);
   console.log('| token | value | sRGB |');
   console.log('|---|---|---|');
-  for (const t of ['--bg', '--surface', '--surface-2', '--surface-3', '--border-subtle', '--border', '--border-strong', '--text', '--text-muted', '--text-subtle', '--accent', '--accent-hover', '--accent-soft', '--accent-contrast', '--focus', '--ok', '--warn', '--danger', '--on-status', '--stage', '--on-stage']) {
+  for (const t of ['--bg', '--surface', '--surface-2', '--surface-3', '--border-subtle', '--border', '--border-strong', '--text', '--text-muted', '--text-subtle', '--accent', '--accent-hover', '--accent-soft', '--accent-contrast', '--focus', '--ok', '--warn', '--danger', '--on-status', '--stage', '--on-stage', '--fill-1', '--fill-2', '--ok-soft', '--warn-soft', '--danger-soft']) {
     if (!vars[t]) continue;
     console.log(`| ${t} | \`${vars[t]}\` | ${hex(solid(t))} |`);
   }
@@ -124,6 +133,9 @@ function report(name, vars) {
   for (const t of ['--ok', '--warn', '--danger']) for (const s of ['--bg', '--surface', '--surface-2']) pair(t, s, 4.5);
   pair('--on-status', '--ok', 4.5); pair('--on-status', '--danger', 4.5);
   pair('--on-stage', '--stage', 4.5);
+  for (const f of ['--fill-1', '--fill-2']) { pair('--text', f, 4.5); pair('--text-muted', f, 4.5); }
+  pair('--ok', '--ok-soft', 4.5); pair('--warn', '--warn-soft', 4.5); pair('--danger', '--danger-soft', 4.5);
+  pair('--on-status', '--danger', 4.5, '(danger button) ');
   pair('--bg', '--text', 4.5, '(toast) ');
   console.log('\n| pair | ratio | min | |');
   console.log('|---|---|---|---|');
