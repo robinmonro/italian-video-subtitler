@@ -1,5 +1,4 @@
 <script lang="ts">
-  import CostPill from './CostPill.svelte';
   import { session } from '../lib/session.svelte';
 
   let menu = $state<HTMLDetailsElement>();
@@ -37,7 +36,6 @@
   <a class="brand" href="#/videos">Italian Subtitler</a>
   {#if session.status === 'authed' && session.name}
     <div class="right">
-      <CostPill />
       <details class="menu" bind:this={menu}>
         <summary class="btn" aria-label="Account: {session.name}">
           <span class="who">{session.name}</span> <span aria-hidden="true">▾</span>

@@ -1,7 +1,6 @@
 <script lang="ts">
   // Big Upload button + in-browser checks + chunked upload progress with Cancel.
   import { api } from '../lib/api';
-  import { costs } from '../lib/costs.svelte';
   import { router } from '../lib/router.svelte';
   import { checkFile, dropResume, uploadErrorMessage, uploadFile } from '../lib/upload';
 
@@ -16,7 +15,7 @@
   let current: { projectId: string; uploadId: string } | null = null;
 
   const busy = $derived(phase !== 'idle');
-  const disabled = $derived(costs.blocked || busy);
+  const disabled = $derived(busy);
   const pct = $derived(total ? Math.floor((sent / total) * 100) : 0);
 
   async function pick(e: Event) {
@@ -88,14 +87,7 @@
       onchange={pick}
     />
   </label>
-  {#if costs.blocked}
-    <p id="upload-help" class="note warn" role="status">
-      This month's budget is used up, so uploads are paused until next month. Existing videos can
-      still be edited.
-    </p>
-  {:else}
-    <p id="upload-help" class="muted note">Up to 3 minutes and 500 MB. Videos are deleted 24 h after upload.</p>
-  {/if}
+  <p id="upload-help" class="muted note">Up to 3 minutes and 500 MB. Videos are deleted 24 h after upload.</p>
 
   {#if phase === 'uploading' || phase === 'finishing'}
     <div class="progress-row" data-testid="upload-progress">
@@ -135,9 +127,6 @@
   .note {
     margin: var(--space-2) 0 0;
     font-size: var(--text-sm);
-  }
-  .warn {
-    color: var(--warn);
   }
   .progress-row {
     display: grid;

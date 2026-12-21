@@ -2,7 +2,7 @@
 
 * ``record()`` writes a ``cost_events`` row; totals sum *every* row in the UTC month, so rows
   INSERTed directly by other modules count too. Providers: ``assemblyai`` (transcription),
-  ``anthropic`` (translation); anything else is added to the total only.
+  ``anthropic`` (translation).
 * Hosting and FX are fetched by ``CostRefresher`` (a daemon thread started in the FastAPI
   lifespan) and cached in ``kv``. Request handlers only read the cache; they never touch the
   network. Every network failure falls back silently (one warning, no secrets logged).
@@ -46,9 +46,6 @@ from app.auth import ApiError
 from app.config import Settings
 
 log = logging.getLogger("app.costs")
-
-PROVIDER_TRANSCRIPTION = "assemblyai"
-PROVIDER_TRANSLATION = "anthropic"
 
 KV_FX = "costs.fx"
 KV_HOSTING = "costs.hosting"
@@ -432,29 +429,3 @@ def estimate_upload_usd(
 def estimate_render_usd(settings: Settings | None = None) -> float:
     """Renders are compute only (already in hosting)."""
     return 0.0
-
-
-# --------------------------------------------------------------------------- summary
-
-
-def summary(settings: Settings, now: float | None = None) -> dict[str, Any]:
-    """Body of GET /api/costs (AUD, cents)."""
-    now = time.time() if now is None else now
-    fx = fx_rate(settings)
-    by = mtd_by_provider(now)
-    hosting = hosting_usd(settings, now)
-    total_usd = sum(by.values()) + hosting
-    cap = settings.monthly_cap_aud
-    total_aud = total_usd * fx
-    _, _, month = month_bounds(now)
-    return {
-        "month": month,
-        "cap_aud": round(cap, 2),
-        "hosting": round(hosting * fx, 2),
-        "transcription": round(by.get(PROVIDER_TRANSCRIPTION, 0.0) * fx, 2),
-        "translation": round(by.get(PROVIDER_TRANSLATION, 0.0) * fx, 2),
-        "total": round(total_aud, 2),
-        "pct": int(total_aud / cap * 100 + 1e-9),
-        "blocked": (total_usd + reserved_usd()) * fx >= cap,
-        "as_of": datetime.fromtimestamp(now, UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-    }

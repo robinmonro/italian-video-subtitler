@@ -196,13 +196,12 @@ def test_full_pipeline(client, clips, tmp_path, shape):
     atoms = top_atoms(out)
     assert atoms.index("moov") < atoms.index("mdat")
 
-    # Costs: rows per provider, attributed to the project; the summary is non-zero.
+    # Costs: rows per provider, attributed to the project.
     rows = db.connect().execute(
         "SELECT provider, usd FROM cost_events WHERE project_id = ?", (pid,)
     ).fetchall()
     assert {"assemblyai", "anthropic"} <= {r["provider"] for r in rows}
     assert all(r["usd"] > 0 for r in rows)
-    assert c.get("/api/costs").json()["total"] > 0
 
     # Delete: rows and files gone, cost rows kept without the project.
     n_cost = len(rows)

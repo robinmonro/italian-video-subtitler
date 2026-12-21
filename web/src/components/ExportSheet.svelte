@@ -3,7 +3,6 @@
   // Render up front; everything else under "More options". Settings live in doc.export/doc.style
   // (changed through the Editor store, so they are undoable and autosaved).
   import { api } from '../lib/api';
-  import { costs } from '../lib/costs.svelte';
   import type { Editor, ExportSettings } from '../lib/editor.svelte';
   import { previewFrame, renderError, startRender } from '../lib/renders';
   import { router } from '../lib/router.svelte';
@@ -54,10 +53,6 @@
   const exp = $derived(editor.doc.export);
   const style = $derived(editor.doc.style);
   const position = $derived(style.y != null ? 'custom' : style.position === 'top' ? 'top' : 'bottom');
-  const blocked = $derived(costs.blocked);
-
-  $effect(() => costs.start());
-
   $effect(() => {
     dlg.showModal();
     return () => {
@@ -81,7 +76,7 @@
   }
 
   async function render() {
-    if (busy || blocked) return;
+    if (busy) return;
     busy = true;
     error = '';
     try {
@@ -93,7 +88,6 @@
       router.go(`/v/${encodeURIComponent(id)}/export/${encodeURIComponent(r.id)}`);
     } catch (e) {
       error = renderError(e);
-      if (blocked || (e as { status?: number }).status === 402) void costs.refresh();
     } finally {
       busy = false;
     }
@@ -174,17 +168,11 @@
     <button
       class="btn btn-primary btn-block render"
       type="button"
-      disabled={blocked || busy}
-      aria-describedby={blocked ? 'export-blocked' : undefined}
+      disabled={busy}
       onclick={render}
     >
       {busy ? 'Starting…' : 'Render'}
     </button>
-    {#if blocked}
-      <p id="export-blocked" class="muted">
-        This month's budget is used up, so rendering is paused until next month.
-      </p>
-    {/if}
     {#if error}<p class="error" role="alert">{error}</p>{/if}
 
     <details class="more">

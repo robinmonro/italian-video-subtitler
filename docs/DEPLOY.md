@@ -9,18 +9,21 @@ Steps D3 and D4 of `docs/WEBSITE_PLAN.md`. Secrets go straight into Railway; nev
 - [ ] **Locally:**
   - [ ] Generate the site password hash: `.venv-web/bin/python scripts/hash_password.py`. It prompts for the shared password and prints `APP_PASSWORD_HASH`.
   - [ ] Generate the session secret: `python3 -c "import secrets; print(secrets.token_urlsafe(48))"`.
-- [ ] **Optional, for the hosting figure in the cost pill:** create a Railway API token (Account → Tokens).
+- [ ] **Optional, so the monthly cap counts real hosting spend:** create a Railway API token (Account → Tokens).
 
 ## 1. Railway project (dashboard)
 
 1. **New Project → Deploy from GitHub repo →** `robinmonro/italian-video-subtitler`, branch `main`.
-   - Railway reads `railway.json` and builds the `Dockerfile`.
+   - Railway's config-as-code is deprecated: a service created after 2026-08-28 does **not** read `railway.json`. Set its values by hand below (it stays in the repo as the reference).
 2. **Service → Settings:**
-   - [ ] **Wait for CI:** on, so a deploy happens only after green GitHub checks.
+   - [ ] **Builder:** Dockerfile (default path `/Dockerfile`), not Railpack.
+   - [ ] **Healthcheck:** HTTP `/healthz`. Restart policy: On Failure.
+   - [ ] **Region:** Southeast Asia (Singapore), closest to Australia. Pick it before adding the volume.
+   - [ ] **Wait for CI:** on, so a deploy happens only after green GitHub checks. Accept Railway's updated GitHub app permissions if the dashboard asks.
    - [ ] **Serverless / App sleeping:** off. Sleeping stops the janitor and causes cold-start 502s.
    - [ ] **Replicas:** 1. The app uses one SQLite file and runs jobs in-process.
    - [ ] **Resource limits:** 2 vCPU / 2 GB RAM.
-   - [ ] **Networking → Generate domain:** you get `*.up.railway.app` with HTTPS.
+   - [ ] **Networking → Generate domain:** target port **8080** (Railway sets `PORT=8080`; the entrypoint listens on `$PORT`). You get `*.up.railway.app` with HTTPS.
 3. **Volume:** add a volume to the service, mount path **`/data`**, 5 GB.
 4. **Variables:**
 
@@ -33,7 +36,7 @@ Steps D3 and D4 of `docs/WEBSITE_PLAN.md`. Secrets go straight into Railway; nev
 | `DATA_DIR` | `/data` | must match the volume mount |
 | `MONTHLY_CAP_AUD` | `50` | the app refuses new work (402) at the cap |
 | `CLAUDE_MODEL` | `claude-sonnet-5-5` | optional; must be in the price table |
-| `RAILWAY_API_TOKEN` | optional | hosting cost in the pill; falls back to `HOSTING_USD_MONTH` |
+| `RAILWAY_API_TOKEN` | optional | real hosting spend for the cap; falls back to `HOSTING_USD_MONTH` |
 | `RETENTION_HOURS` | `24` | `0.05` briefly for the purge test below |
 | `MAX_UPLOAD_MB` / `MAX_DURATION_S` | `500` / `180` | defaults; optional |
 
@@ -55,7 +58,7 @@ Do this on a phone and a laptop:
 - [ ] Log in, set a name, and upload a 10 s clip. It goes through Transcribing → Translating to the editor.
 - [ ] Edit a line. Use Export → Both → 9:16 → Render, then download it.
   - Check locally: `ffprobe -v error -show_entries stream=codec_name,width,height,pix_fmt,color_primaries -of compact <file>.mp4` should show h264 1080x1920 yuv420p bt709, plus aac.
-- [ ] The cost pill rises by about A$0.02.
+- [ ] The AssemblyAI and Anthropic dashboards show the clip's usage (about A$0.02 in total).
 - [ ] Purge check:
   - Set `RETENTION_HOURS=0.05` and `JANITOR_INTERVAL_S=60`, then redeploy.
   - After about 4 minutes, the test video is gone from My videos (its cost rows stay).
@@ -68,4 +71,4 @@ Do this on a phone and a laptop:
   - Replace it in Railway Variables. The service redeploys.
   - Revoke the old key with the provider.
 - Log everyone out: bump `SESSION_EPOCH`.
-- Costs: the header pill shows month-to-date in AUD. Provider dashboards are the source of truth for invoices.
+- Costs: there is no in-app spend display. The app still enforces `MONTHLY_CAP_AUD`; provider dashboards are the source of truth.

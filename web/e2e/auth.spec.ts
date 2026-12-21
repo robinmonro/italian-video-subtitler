@@ -91,7 +91,7 @@ test('logout, then login again skips the name screen', async ({ page }) => {
   await menu(page).click();
   await page.getByRole('button', { name: 'Log out' }).click();
   await expect(page).toHaveURL(/#\/login$/);
-  await expect(page.getByTestId('cost-pill')).toHaveCount(0);
+  await expect(menu(page)).toHaveCount(0);
 
   await submitPassword(page, 'test');
   await expect(page).toHaveURL(/#\/videos$/);
@@ -106,22 +106,6 @@ test('signed-out deep link returns to the requested page after sign-in', async (
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page).toHaveURL(/#\/v\/abc123$/);
 });
-
-for (const [pct, level, text] of [
-  [15, 'ok', 'A$8 · 15%'],
-  [80, 'warn', 'A$40 · 80%'],
-  [100, 'over', 'A$50 · 100%'],
-] as const) {
-  test(`cost pill at ${pct}% is ${level}`, async ({ page }) => {
-    await page.route('**/api/costs', (route) =>
-      route.continue({ url: `${route.request().url()}?pct=${pct}` }),
-    );
-    await signIn(page);
-    const pill = page.getByTestId('cost-pill');
-    await expect(pill).toHaveAttribute('data-level', level);
-    await expect(pill).toContainText(text);
-  });
-}
 
 test('zero CSP violations, CSP header served, all targets ≥ 44 px', async ({ page }) => {
   const watch = await watchErrors(page);
@@ -140,7 +124,6 @@ test('zero CSP violations, CSP header served, all targets ≥ 44 px', async ({ p
   await page.getByRole('button', { name: 'Continue' }).click();
 
   await expect(page).toHaveURL(/#\/videos$/);
-  await expect(page.getByTestId('cost-pill')).toContainText('%');
   await menu(page).click();
   await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
   expect(await smallTargets(page)).toEqual([]);

@@ -113,14 +113,13 @@ test('a non-retryable failure has no Retry button', async ({ page }) => {
   await expect(page.getByTestId('video-card')).toContainText('Failed');
 });
 
-test('upload is disabled with an explanation when the budget is used up', async ({ page }) => {
-  await page.route('**/api/costs', (route) =>
-    route.continue({ url: `${route.request().url()}?pct=100` }),
-  );
+test('an upload refused at the monthly cap (402) says why and stays usable', async ({ page }) => {
   await signIn(page);
-  await expect(fileInput(page)).toBeDisabled();
-  await expect(page.locator('#upload-help')).toContainText('budget is used up');
-  await expect(page.locator('label.upload')).toHaveAttribute('aria-disabled', 'true');
+  await uploadKnobs(page, 'refuse=402');
+  await fileInput(page).setInputFiles(SHORT);
+  await expect(page.getByRole('alert')).toContainText('budget has been reached');
+  await expect(page).toHaveURL(/#\/videos$/);
+  await expect(fileInput(page)).toBeEnabled();
 });
 
 test('delete via the ⋯ menu asks to confirm', async ({ page }) => {

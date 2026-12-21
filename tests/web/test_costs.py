@@ -1,4 +1,4 @@
-"""B12: cost ledger, hosting/FX caches with fallbacks, reservations, cap, GET /api/costs."""
+"""B12: cost ledger, hosting/FX caches with fallbacks, reservations, cap."""
 
 import json
 import logging
@@ -302,63 +302,3 @@ def test_estimates(settings):
     )
     assert costs.estimate_upload_usd(settings, size_bytes=5_000_000) < three_min
     assert costs.estimate_render_usd(settings) == 0.0
-
-
-# --------------------------------------------------------------------------- GET /api/costs
-
-
-def test_api_costs_requires_session_and_shape(tmp_path):
-    app = create_app(make_settings(tmp_path, RAILWAY_API_TOKEN=""))
-    with TestClient(app, base_url="https://testserver") as client:
-        assert client.get("/api/costs").status_code == 401
-        assert (
-            client.post(
-                "/api/login", json={"password": PASSWORD}, headers=XREQ
-            ).status_code
-            == 204
-        )
-        r = client.get("/api/costs")
-        assert r.status_code == 200
-        assert r.headers["cache-control"] == "no-store"
-        body = r.json()
-        assert set(body) == {
-            "month",
-            "cap_aud",
-            "hosting",
-            "transcription",
-            "translation",
-            "total",
-            "pct",
-            "blocked",
-            "as_of",
-        }
-        assert body["month"] == datetime.now(UTC).strftime("%Y-%m")
-        assert body["hosting"] == 10.0 and body["total"] == 10.0 and body["pct"] == 20
-        assert body["blocked"] is False and isinstance(body["pct"], int)
-
-
-def test_api_costs_80_and_100_percent(tmp_path):
-    app = create_app(make_settings(tmp_path, RAILWAY_API_TOKEN=""))
-    with TestClient(app, base_url="https://testserver") as client:
-        client.post("/api/login", json={"password": PASSWORD}, headers=XREQ)
-        costs.record("ann", None, "assemblyai", 3600, 5.0)
-        costs.record("ann", None, "anthropic", 1000, 10.0)
-        body = client.get("/api/costs").json()
-        assert body | {"month": None, "as_of": None} == {
-            "month": None,
-            "as_of": None,
-            "cap_aud": 50.0,
-            "hosting": 10.0,
-            "transcription": 10.0,
-            "translation": 20.0,
-            "total": 40.0,
-            "pct": 80,
-            "blocked": False,
-        }
-        costs.record("ann", None, "anthropic", 1000, 4.999)
-        body = client.get("/api/costs").json()
-        assert body["total"] == 50.0 and body["pct"] == 99 and body["blocked"] is False
-        costs.record("ann", None, "anthropic", 1000, 0.001)
-        body = client.get("/api/costs").json()
-        assert body["translation"] == 30.0 and body["total"] == 50.0
-        assert body["pct"] == 100 and body["blocked"] is True

@@ -152,11 +152,19 @@ test('a failed render offers Try again', async ({ page }) => {
   await expect(page.getByTestId('download')).toBeVisible({ timeout: 10_000 });
 });
 
-test('Render is disabled with an explanation when the budget is used up', async ({ page }) => {
-  await page.route('**/api/costs', (route) => route.continue({ url: `${route.request().url()}?pct=100` }));
+test('a render refused at the monthly cap (402) says why', async ({ page }) => {
+  await page.route('**/api/projects/*/renders', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({
+          status: 402,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'Budget reached.', code: 'budget_reached' }),
+        })
+      : route.continue(),
+  );
   await openEditor(page);
   const sheet = await openSheet(page);
-  const render = sheet.getByRole('button', { name: 'Render' });
-  await expect(render).toBeDisabled();
-  await expect(render).toHaveAccessibleDescription(/budget is used up/);
+  await sheet.getByRole('button', { name: 'Render' }).click();
+  await expect(sheet.getByRole('alert')).toContainText('monthly budget is used up');
+  await expect(sheet.getByRole('button', { name: 'Render' })).toBeEnabled();
 });

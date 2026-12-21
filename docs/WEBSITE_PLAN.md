@@ -118,7 +118,6 @@ Autosave sends a `PUT` with `If-Match: version`. A mismatch returns `409` with t
 | POST | `/api/projects/{id}/renders` | start export (reuses an identical render) |
 | GET | `/api/renders/{rid}`, `/api/renders/{rid}/download` | status; attachment |
 | DELETE | `/api/projects/{id}` | delete + cancel jobs |
-| GET | `/api/costs` | `{month, cap_aud, hosting, transcription, translation, total, pct, blocked, as_of}` |
 | GET | `/healthz` | DB writable, disk free, ffmpeg present (no auth) |
 
 ### Jobs
@@ -141,7 +140,7 @@ Not used: python-multipart (chunks are raw bodies), SQLAlchemy (stdlib sqlite3),
 
 ## 4. Frontend (mobile-first)
 
-**Screens** (hash router, about 40 lines). The header has the app name, the cost pill ("A$7 · 15%": amber at ≥ 80%, red at 100%, which disables Upload) and a name menu.
+**Screens** (hash router, about 40 lines). The header has the app name and a name menu. (The cost pill was removed on 2026-12-21; the monthly cap still answers 402, which the upload and render screens explain.)
 1. `#/login`: password.
 2. `#/name`: display name (skipped once set).
 3. `#/videos`: cards (thumbnail, status, "expires in 14 h") and a big **Upload** button. Duration is checked in the browser first; the upload is chunked and resumable, with progress.
@@ -288,7 +287,7 @@ DEFAULT                              BLOCK TAPPED
 | B11 | `render.py` + preview | ffprobe checks per aspect; HDR → SDR; preview returns a JPEG |
 | B12 | `costs.py` | mocked GraphQL; cap reached → upload refused (402) |
 | F1 | SPA scaffold, router, tokens, `api.ts`, CSP | zero CSP violations; `npm ls` shows only the allowed deps |
-| F2 | Login, Name, CostPill | errors; name persists; amber at 80% |
+| F2 | Login, Name | errors; name persists |
 | F3 | Videos + Uploader | 3:10 file rejected with no network call; chunked upload resumes |
 | F4 | Processing view (polling) | mocked stages advance; editor opens |
 | F5 | Editor store + markup parser + undo | unit tests for split/merge/undo and markup cases |
@@ -305,7 +304,7 @@ DEFAULT                              BLOCK TAPPED
 | D1 | CI: ruff, mypy, pytest, svelte-check, vitest, Docker build + healthz; Dependabot, CodeQL, branch protection | green CI on a PR |
 | D2 | Recorded fixtures + integration tests; Playwright E2E in CI | green |
 | D3 | Railway setup (service, volume, env, limits, sleeping off, hard limit, provider spend limits) | dashboard checklist done |
-| D4 | First deploy + live smoke test | healthz; HTTPS redirect; wrong password rejected; 10 s clip → Both 9:16 → ffprobe OK; cost pill +~A$0.02; retention purge works with `RETENTION_HOURS=0.05`; real-phone check |
+| D4 | First deploy + live smoke test | healthz; HTTPS redirect; wrong password rejected; 10 s clip → Both 9:16 → ffprobe OK; retention purge works with `RETENTION_HOURS=0.05`; real-phone check |
 
 Parallelism: run B1–B2 first. B3–B12 and F1–F5 can then run in parallel (F uses a mock API in
 `web/mock/`). Then F6–F15, D1–D2, and finally D3–D4.
