@@ -9,11 +9,15 @@ from __future__ import annotations
 import logging
 import shutil
 import tempfile
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
+from app import db, janitor
+from app.api import install_api
 from app.config import Settings, load_settings
 
 log = logging.getLogger("app")
@@ -113,6 +117,19 @@ def _mount_spa(app: FastAPI, dist: Path) -> None:
         return FileResponse(index, headers={"cache-control": "no-cache"})
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    settings: Settings = app.state.settings
+    db.init(settings.data_dir)
+    app.state.janitor = janitor.Janitor(settings)
+    app.state.janitor.start()
+    try:
+        yield
+    finally:
+        app.state.janitor.stop()
+        db.close()
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     log.info(
@@ -127,6 +144,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url=None,
         redoc_url=None,
         openapi_url=None,
+        lifespan=lifespan,
     )
     app.state.settings = settings
     app.add_middleware(SecurityHeadersMiddleware)
@@ -141,6 +159,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             headers={"cache-control": "no-store"},
         )
 
-    # Future: app.include_router(...) for /api/* goes here, before _mount_spa.
+    install_api(app)  # /api routers: must come before _mount_spa
     _mount_spa(app, settings.web_dist)
     return app
