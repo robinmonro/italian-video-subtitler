@@ -21,10 +21,16 @@ component; read `docs/FRONTEND_GUIDE.md` for the general craft rules and the wor
 
 ## 2. Personality and principles
 
-Proposed direction (see the plan, Phase 0; confirm or change, then delete this line):
-**"Quiet studio, Italian ink."** Calm, crafted, confident. A professional video tool's restraint
-(the video and the captions are the colour), with a little Italian editorial character in the
-wordmark and the key moments. Never kitsch: no flags, no tricolore stripes, no pizza emoji.
+Decided 2026-12-21:
+- **No Italian-specific theming** (no flags, tricolore, Italian-heritage fonts or motifs). The
+  identity comes from the craft and the product (video, captions, speakers), not from the language.
+- **Type:** system UI font for all interface text (native on iPhone, zero bytes) + one display face
+  used only for the wordmark (outlined to SVG) and the 3–4 big moment headings.
+- **Celebration:** one subtle moment when a render is ready; nothing else celebrates.
+- **Direction: Quiet Studio.** A calm professional tool (reference feel: Linear, Raycast,
+  Final Cut). Cool slate neutrals tinted toward ink blue; the single accent is speaker 1's dark
+  blue (the caption outline colour, so brand and output match); dark video stage in both themes;
+  motion quick and precise. Display face: Schibsted Grotesk (wordmark + big headings only).
 
 Principles, in priority order:
 1. **The video is the hero.** Chrome recedes; the stage around the video is dark in both themes
@@ -103,3 +109,4 @@ What makes the UI feel unfinished today (fixes are in the polish plan):
 ## 7. Decision log
 
 - 2026-12-21: front-end craft guide + screenshot loop (`npm run shots`) added; polish plan written.
+- 2026-12-21: direction Quiet Studio; no Italian theming; system UI + Schibsted Grotesk display; one render-ready celebration.

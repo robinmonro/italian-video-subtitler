@@ -85,17 +85,18 @@ emulated).
 | P6.1 | **State coverage.** Mock fixtures for: 60 captions, very long Italian lines, long file names, 6 speakers, offline, every error state. Add them to `npm run shots`. | `web/mock/`, `web/e2e-shots/` | Shots reviewed; nothing overflows or truncates without an ellipsis |
 | P6.2 | **Copy pass.** Curly quotes and apostrophes, ellipsis character, en dashes, sentence case, specific verbs, errors that say how to recover. | all views | `grep "'"` in user-visible strings reviewed |
 | P6.3 | **Full gate + real device.** axe, budgets, Lighthouse ≥ 95, `test:e2e-real`, iPhone + Android check (safe areas, keyboard over block editor, gestures, sticky hover). Optional: visual snapshots of 4 key screens (video masked) with `toHaveScreenshot`, run locally only (fonts differ across OSes). | — | All green; device checklist in `docs/DEPLOY.md` smoke test |
+qu
+## Decisions
 
-## Open decisions (answer before P0.2)
+Decided 2026-12-21: no Italian-specific theming; system UI font + one display face (wordmark and
+3–4 big headings only); one subtle celebration when a render is ready.
 
-1. **Direction.** Recommended: "Quiet studio, Italian ink": restrained neutral chrome tinted toward
-   ink blue, the existing speaker-1 dark blue as the single accent (it is also the caption outline
-   colour, so brand and output match), dark video stage in both themes.
-   Alternatives: dark-first "pro editor" (CapCut-like, always dark), or warmer "Italian editorial"
-   (more character, more risk of cliché).
-2. **Display type.** Recommended: system UI font for all interface text (native on iPhone, zero
-   bytes) plus one display face used only for the wordmark (outlined to SVG) and the 3–4 big
-   moment headings, e.g. Bodoni Moda (a didone revival of Giambattista Bodoni, the Parma printer;
-   OFL; one weight, Latin subset ≈ 20–30 KB). Alternative: wordmark only, no web font at all.
-3. **Celebration moments.** Recommended: one subtle moment when the render is ready. Alternative:
-   none.
+**Direction: Quiet Studio** (chosen 2026-12-21). Options considered:
+
+| Option | Feel | Palette | Display face | Risk |
+|---|---|---|---|---|
+| **1. Quiet Studio** (recommended) | Calm pro tool (Linear, Raycast, Final Cut) | Cool slate neutrals tinted toward ink blue; the single accent is speaker 1's dark blue (caption outline = brand); dark video stage in both themes | Schibsted Grotesk | Reserved; identity carried by craft |
+| 2. Darkroom | Dark-first pro editor (CapCut, DaVinci) | Layered near-blacks, dense; one accent: subtitle yellow | Archivo + mono timecodes | Poor in sunlight; overrides light preference |
+| 3. Blue Pencil | Proofreading (the corrections feature is a markup of the script) | Paper white, ink black, editor's blue-pencil accent | Newsreader (upright serif) | Editorial feel must still read as a tool |
+| 4. Creator Pop | Bright, friendly (Captions app, TikTok tools) | Speaker colours as the palette, large radii | Poppins Bold (already shipped for the overlay: 0 extra KB) | Can feel juvenile; Poppins is common |
+| 5. Swiss Utility | Strict grid, monochrome (Teenage Engineering, Things) | Black/white/greys + one signal colour, hairlines, no shadows | Host Grotesk | Cold; hairline contrast |
