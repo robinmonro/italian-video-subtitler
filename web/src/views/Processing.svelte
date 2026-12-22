@@ -167,14 +167,14 @@
     {#if status !== 'failed' && status !== 'uploading'}
       <div class="overall">
         <div
-          class="track"
+          class="progress"
           role="progressbar"
           aria-label="Overall progress"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(overall)}
         >
-          <span class="fill" style:scale={`${overall / 100} 1`}></span>
+          <span class="progress-fill" style:scale={`${overall / 100} 1`}></span>
         </div>
         <span class="pct tnum" aria-hidden="true">{Math.round(overall)}%</span>
       </div>
@@ -280,19 +280,7 @@
     align-items: center;
     margin-top: var(--space-5);
   }
-  .track {
-    height: 6px;
-    border-radius: var(--radius-pill);
-    background: var(--fill-1);
-    overflow: hidden;
-  }
-  .fill {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--accent);
-    transform-origin: left center;
-    scale: 0 1;
+  .progress-fill {
     /* CSS, not a JS tween: retargets smoothly on every poll and costs no first-load bytes. */
     transition: scale 400ms var(--ease-out);
   }

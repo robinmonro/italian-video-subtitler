@@ -154,6 +154,14 @@ the same stage the result plays on; the one celebration: badge pop 360 ms, check
 600 ms, once per render (sessionStorage), fade only under reduced motion. First-load views use CSS
 transitions, not `svelte/motion` (1–2 KB); `Tween` only in lazy chunks.
 
+Navigation (P5.1): route changes use view transitions (router): 200 ms (`--dur`) cross-fade with a
+`--space-5` slide; direction follows My videos → Processing → Editor → Export (back reverses);
+skipped within a view, on first load, under reduced motion and when the browser already animated
+(iOS swipe back). Header keeps its place (`view-transition-name` during transitions). Login, Name,
+Processing, Editor, Export are lazy chunks; App prefetches the likely next view, and Uploader
+prefetches `lib/upload.ts`; a transition waits at most 300 ms for a chunk. Titles: "Editing
+clip.mp4 · Italian Subtitler" via `docTitle()`.
+
 Copy (P6.2): "Couldn’t …" not "Could not"; recovery as its own sentence ("Try again." / "Check
 your connection, then try again."); no "Please" or "Sorry"; never show raw backend codes
 (`translate_failed`) to users; curly ’ “ ”, …, en dash for ranges; non-breaking space in "500 MB".
@@ -207,3 +215,4 @@ What makes the UI feel unfinished today (fixes are in the polish plan):
 - 2026-12-21: direction Quiet Studio; no Italian theming; system UI + Schibsted Grotesk display; one render-ready celebration.
 - 2026-12-21: P0.2 tokens rebuilt in OKLCH (slate neutrals at hue 265, accent = spk-1 ink blue, dark mode raised by lightness, `--stage` dark in both themes); sheets/dialogs/menus moved to `--surface-3`; type scale + display-face token; theme-color metas.
 - 2026-12-22: P3 shared Sheet; P1 identity (logomark, icons, manifest, display font loaded, header, auth); P2.5 block editor card; P4 library/processing/export + render-ready celebration; merge icon redrawn (two strands into one).
+- 2026-12-22: P6.2 copy pass; shared patterns promoted; P5.1 route view transitions + lazy views (first-load JS 34.7 → 30.8 KB); inline warnings use `alert-circle`.

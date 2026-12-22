@@ -5,8 +5,17 @@
   // areas title / upload / below; this component's root then uses display: contents).
   import { api } from '../lib/api';
   import { router } from '../lib/router.svelte';
-  import { checkFile, dropResume, uploadErrorMessage, uploadFile } from '../lib/upload';
   import Icon from './Icon.svelte';
+
+  // lib/upload.ts is loaded on demand (keeps ~1.3 KB gz out of the first-load chunk) and
+  // prefetched shortly after mount, so picking a file never waits for it.
+  type UploadLib = typeof import('../lib/upload');
+  let lib: Promise<UploadLib> | undefined;
+  const loadLib = () => (lib ??= import('../lib/upload').catch((e) => ((lib = undefined), Promise.reject(e))));
+  $effect(() => {
+    const t = setTimeout(() => loadLib().catch(() => {}), 1500);
+    return () => clearTimeout(t);
+  });
 
   let { onchange, inline = false }: { onchange?: () => void; inline?: boolean } = $props();
 
@@ -37,7 +46,15 @@
       return;
     }
     phase = 'checking';
-    const reason = await checkFile(file);
+    let up: UploadLib;
+    try {
+      up = await loadLib();
+    } catch {
+      message = 'Couldn’t start the upload: can’t reach the server. Check your connection, then try again.';
+      phase = 'idle';
+      return;
+    }
+    const reason = await up.checkFile(file);
     if (reason) {
       message = reason;
       phase = 'idle';
@@ -49,7 +66,7 @@
     resumed = false;
     phase = 'uploading';
     try {
-      const id = await uploadFile(file, {
+      const id = await up.uploadFile(file, {
         signal: ctrl.signal,
         onStart: (projectId, uploadId, r) => {
           current = { projectId, uploadId };
@@ -66,7 +83,7 @@
     } catch (err) {
       phase = 'idle';
       if (ctrl?.signal.aborted) return;
-      message = uploadErrorMessage(err);
+      message = up.uploadErrorMessage(err);
       onchange?.();
     } finally {
       ctrl = null;
@@ -80,7 +97,7 @@
     phase = 'idle';
     message = 'Upload cancelled.';
     if (c) {
-      dropResume(c.uploadId);
+      (await loadLib()).dropResume(c.uploadId);
       await api.del(`/projects/${c.projectId}`).catch(() => {});
     }
     onchange?.();
