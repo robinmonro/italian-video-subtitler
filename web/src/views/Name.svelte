@@ -50,7 +50,7 @@
 </script>
 
 <main class={['page auth', { 'first-run': firstRun }]}>
-  <div class="col">
+  <div class="auth-col">
     {#if firstRun}<Logo size={40} />{/if}
     <h1>What’s your name?</h1>
     <p class="muted lede">Your videos are listed under this name. It’s remembered on this device.</p>
@@ -72,7 +72,7 @@
           aria-describedby={error ? 'dn-err' : undefined}
         />
         {#if error}
-          <p id="dn-err" class="error" role="alert"><Icon name="alert-circle" size={16} />{error}</p>
+          <p id="dn-err" class="field-error" role="alert"><Icon name="alert-circle" size={16} />{error}</p>
         {/if}
       </div>
       <button class="btn btn-primary btn-block" type="submit" disabled={busy}>
@@ -83,20 +83,10 @@
 </main>
 
 <style>
-  /* Compact column at about a third of the screen height (rows 1fr : auto : 2fr). */
-  .auth {
-    display: grid;
-    grid-template-rows: 1fr auto 2fr;
+  /* Layout: .auth / .auth-col in app.css. Renaming keeps the header: the column centres in
+     the space below it. */
+  .auth:not(.first-run) {
     min-height: calc(100dvh - var(--header-h));
-  }
-  .auth.first-run {
-    min-height: 100dvh;
-  }
-  .col {
-    grid-row: 2;
-    width: 100%;
-    max-width: 22rem;
-    margin-inline: auto;
   }
   h1 {
     margin: 0 0 var(--space-1);
@@ -106,20 +96,5 @@
   }
   .lede {
     margin-bottom: var(--space-5);
-  }
-  .field input[aria-invalid='true'] {
-    border-color: var(--danger);
-  }
-  .error {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-1);
-    margin: var(--space-1) 0 0;
-    color: var(--danger);
-    font-size: var(--text-sm);
-    font-weight: 500;
-  }
-  .error :global(.icon) {
-    margin-top: 0.125rem; /* centre on the first line */
   }
 </style>

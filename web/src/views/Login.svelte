@@ -46,7 +46,7 @@
 </script>
 
 <main class="page auth">
-  <div class="col">
+  <div class="auth-col">
     <Logo size={40} />
     <h1>Italian Subtitler</h1>
     <p class="muted lede">Burn Italian and English captions into your videos.</p>
@@ -66,7 +66,7 @@
           aria-describedby={error ? 'pw-err' : undefined}
         />
         {#if error}
-          <p id="pw-err" class="error" role="alert"><Icon name="alert-circle" size={16} />{error}</p>
+          <p id="pw-err" class="field-error" role="alert"><Icon name="alert-circle" size={16} />{error}</p>
         {/if}
       </div>
       <button class="btn btn-primary btn-block" type="submit" disabled={busy}>
@@ -77,37 +77,11 @@
 </main>
 
 <style>
-  /* Compact column at about a third of the screen height (rows 1fr : auto : 2fr). */
-  .auth {
-    display: grid;
-    grid-template-rows: 1fr auto 2fr;
-    min-height: 100dvh;
-  }
-  .col {
-    grid-row: 2;
-    width: 100%;
-    max-width: 22rem;
-    margin-inline: auto;
-  }
+  /* Layout: .auth / .auth-col in app.css. */
   h1 {
     margin: var(--space-4) 0 var(--space-1);
   }
   .lede {
     margin-bottom: var(--space-5);
-  }
-  .field input[aria-invalid='true'] {
-    border-color: var(--danger);
-  }
-  .error {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-1);
-    margin: var(--space-1) 0 0;
-    color: var(--danger);
-    font-size: var(--text-sm);
-    font-weight: 500;
-  }
-  .error :global(.icon) {
-    margin-top: 0.125rem; /* centre on the first line */
   }
 </style>

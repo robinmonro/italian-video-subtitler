@@ -40,6 +40,7 @@
   import { prefersReducedMotion } from 'svelte/motion';
   import { quintOut } from 'svelte/easing';
   import { MIN_DUR, type Block, type Edge, type Editor } from '../lib/editor.svelte';
+  import { ms } from '../lib/motion';
   import { fmtTime } from '../lib/overlay';
   import Icon from './Icon.svelte';
 
@@ -85,11 +86,6 @@
     } else if (shown) shown = false; // outroend closes the details
   }
 
-  /** A motion token in ms (app.css; reduced motion shortens them there). */
-  function ms(name: string, fallback: number): number {
-    const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
-    return Number.isFinite(v) ? v : fallback;
-  }
   /** Height reveal with a fade; exits faster; reduced motion = fade only. */
   function reveal(node: HTMLElement, { out = false }: { out?: boolean } = {}) {
     const h = node.offsetHeight;

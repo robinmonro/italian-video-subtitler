@@ -158,8 +158,17 @@ Copy (P6.2): "Couldn’t …" not "Could not"; recovery as its own sentence ("Tr
 your connection, then try again."); no "Please" or "Sorry"; never show raw backend codes
 (`translate_failed`) to users; curly ’ “ ”, …, en dash for ranges; non-breaking space in "500 MB".
 
-Shared classes in `app.css`: `.tnum`, `.btn`, `.btn-primary`, `.btn-block`, `.field`, `.muted`,
-`.visually-hidden`, `.page`, `.page-narrow`, `.split`, `.sticky`.
+Shared classes and helpers (`app.css`, `lib/`): `.tnum`, `.btn` (+ `-primary/-ghost/-danger/-icon/-sm/-block`),
+`.segmented`, `.chip`, `.field`, `.field-error` (error line under a field with `alert-circle`; pair
+with `aria-invalid` + `aria-describedby`, gives the input a `--danger` border), `.progress` +
+`.progress-fill` (thin 6 px bar, fill scaled with `style:scale`; component owns its motion),
+`.auth` + `.auth-col` (sign-in/name column), `.menu-trigger` (summary as ghost button, open state),
+`.menu-panel` (`--surface-3`, `--shadow-2`), `.menu-item` (ghost row, concentric radius, no press
+scale), `.muted`, `.visually-hidden`, `.page` (padding = `--page-pad`: 16/24/32 px, use it for
+anything that must line up with the content edge), `.page-narrow`, `.split`, `.sticky`.
+`lib/motion.ts` `ms(name, fallback)`: a duration token in ms for JS/Svelte transitions (follows
+reduced motion). `npm run shots` waits for running animations and freezes endless ones, so two runs
+of unchanged code match; steps include export rendering/ready and the desktop drop target.
 
 ## 5. Hard constraints
 

@@ -52,13 +52,13 @@
     </a>
     {#if session.status === 'authed' && session.name}
       <details class="menu" bind:this={menu}>
-        <summary class="btn btn-ghost" aria-label="Account: {session.name}">
+        <summary class="btn btn-ghost menu-trigger" aria-label="Account: {session.name}">
           <span class="who">{session.name}</span>
           <Icon name="chevron-down" size={16} />
         </summary>
-        <div class="panel">
-          <a class="btn btn-ghost btn-block item" href="#/name" onclick={close}>Change name</a>
-          <button class="btn btn-ghost btn-block item" type="button" onclick={logout} disabled={busy}>
+        <div class="menu-panel panel">
+          <a class="btn btn-ghost btn-block menu-item" href="#/name" onclick={close}>Change name</a>
+          <button class="btn btn-ghost btn-block menu-item" type="button" onclick={logout} disabled={busy}>
             Log out
           </button>
         </div>
@@ -69,8 +69,8 @@
 
 <style>
   /* Sticky, translucent, slim (--header-h). The inner row uses the same max-width and side
-     padding as .page (app.css) so the wordmark and the menu line up with the content edge at
-     every breakpoint: keep the two in step. */
+     padding (--page-pad) as .page (app.css), so the wordmark and the menu line up with the
+     content edge at every breakpoint. */
   .bar {
     position: sticky;
     top: 0;
@@ -98,17 +98,7 @@
     height: calc(var(--header-h) - 1px);
     max-width: var(--content-max);
     margin-inline: auto;
-    padding-inline: max(var(--space-4), env(safe-area-inset-left)) max(var(--space-4), env(safe-area-inset-right));
-  }
-  @media (min-width: 768px) {
-    .inner {
-      padding-inline: var(--space-5);
-    }
-  }
-  @media (min-width: 1200px) {
-    .inner {
-      padding-inline: var(--space-6);
-    }
+    padding-inline: max(var(--page-pad), env(safe-area-inset-left)) max(var(--page-pad), env(safe-area-inset-right));
   }
   .brand {
     display: inline-flex;
@@ -134,19 +124,10 @@
     min-width: 0;
   }
   .menu summary {
-    list-style: none;
     gap: var(--space-1);
     padding: 0 var(--space-2) 0 var(--space-3);
     margin-inline-end: calc(-1 * var(--space-2)); /* optical: the chevron sits on the content edge */
     max-width: 11rem;
-    color: var(--text-muted);
-  }
-  .menu summary::-webkit-details-marker {
-    display: none;
-  }
-  .menu[open] summary {
-    background: var(--fill-1);
-    color: var(--text);
   }
   .who {
     overflow: hidden;
@@ -160,11 +141,7 @@
     display: grid;
     gap: 2px;
     min-width: 12rem;
-    padding: var(--space-1);
-    background: var(--surface-3);
     border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-2);
     transform-origin: top right;
     transition:
       opacity var(--dur-pop) var(--ease-out),
@@ -181,10 +158,5 @@
         scale: 0.96;
       }
     }
-  }
-  .item {
-    justify-content: flex-start;
-    border-radius: calc(var(--radius-md) - var(--space-1)); /* concentric with the panel */
-    --press-scale: 1;
   }
 </style>

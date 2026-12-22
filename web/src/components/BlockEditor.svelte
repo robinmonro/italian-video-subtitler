@@ -10,6 +10,7 @@
   import type { Block, Editor, Field, SplitAt } from '../lib/editor.svelte';
   import { hold } from '../lib/hold';
   import { validateIt } from '../lib/markup';
+  import { ms } from '../lib/motion';
   import { fmtTime } from '../lib/overlay';
   import { shortcutFor } from '../lib/shortcuts';
   import { initials } from '../lib/speakers';
@@ -69,12 +70,6 @@
 
   const speakerLabel = $derived(speaker ? speaker.name || speaker.id : 'No speaker');
   const dur = $derived((Math.round((block.end - block.start) * 10) / 10).toFixed(1));
-
-  /** A motion token in ms (durations live in app.css; reduced motion shortens them there). */
-  function ms(name: string, fallback: number): number {
-    const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
-    return Number.isFinite(v) ? v : fallback;
-  }
 
   /** More menu: grows from its trigger (bottom-right), exits faster; reduced motion = fade. */
   function pop(_node: Element, { out = false }: { out?: boolean } = {}) {
@@ -383,15 +378,15 @@
         onclick={() => (moreOpen = !moreOpen)}><Icon name="more" size={18} />More</button
       >
       {#if moreOpen}
-        <div class="menu" id="be-more-{id}" in:pop out:pop={{ out: true }}>
-          <button class="btn btn-ghost item" type="button" disabled={!playheadInside} onclick={() => (closeMore(), split({ time: t }))}>
+        <div class="menu menu-panel" id="be-more-{id}" in:pop out:pop={{ out: true }}>
+          <button class="btn btn-ghost menu-item" type="button" disabled={!playheadInside} onclick={() => (closeMore(), split({ time: t }))}>
             Split at playhead
           </button>
-          <button class="btn btn-ghost item" type="button" onclick={insertAfter}>Insert after</button>
-          <button class="btn btn-ghost item" type="button" onclick={duplicate}>Duplicate</button>
-          <button class="btn btn-ghost item" type="button" disabled={busy} onclick={retranslate}>Retranslate this line</button>
+          <button class="btn btn-ghost menu-item" type="button" onclick={insertAfter}>Insert after</button>
+          <button class="btn btn-ghost menu-item" type="button" onclick={duplicate}>Duplicate</button>
+          <button class="btn btn-ghost menu-item" type="button" disabled={busy} onclick={retranslate}>Retranslate this line</button>
           <hr />
-          <button class="btn btn-ghost item danger" type="button" onclick={remove}>Delete</button>
+          <button class="btn btn-ghost menu-item danger" type="button" onclick={remove}>Delete</button>
         </div>
       {/if}
     </div>
@@ -632,10 +627,6 @@
     bottom: calc(100% + var(--space-1));
     display: grid;
     min-width: 13.5rem;
-    padding: var(--space-1);
-    border-radius: var(--radius-md);
-    background: var(--surface-3);
-    box-shadow: var(--shadow-2);
     transform-origin: bottom right;
   }
   @media (prefers-color-scheme: dark) {
@@ -643,16 +634,13 @@
       background: var(--surface-2); /* one step above the card it opens over */
     }
   }
-  .menu .item {
-    --press-scale: 1; /* menu row */
-    justify-content: flex-start;
+  .menu .menu-item {
     min-height: 3rem; /* 48 px rows: still ≥ 44 px while the menu scales in */
     padding-inline: var(--space-3);
-    border-radius: calc(var(--radius-md) - var(--space-1));
     font-weight: 400;
   }
   @media (pointer: fine) {
-    .menu .item {
+    .menu .menu-item {
       min-height: 2.25rem;
     }
   }

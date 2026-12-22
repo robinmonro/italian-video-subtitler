@@ -110,14 +110,14 @@
       {#if phase === 'uploading' || phase === 'finishing'}
         <div class="progress-row" data-testid="upload-progress">
           <div
-            class="track"
+            class="progress"
             role="progressbar"
             aria-label="Upload progress"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={pct}
           >
-            <span class="fill" style:scale={`${pct / 100} 1`}></span>
+            <span class="progress-fill" style:scale={`${pct / 100} 1`}></span>
           </div>
           <span class="pct tnum" aria-live="polite">
             {phase === 'finishing' ? 'Finishing…' : `${resumed ? 'Resuming · ' : ''}${pct}%`}
@@ -176,20 +176,9 @@
     gap: var(--space-3);
     align-items: center;
   }
-  .track {
-    height: 6px;
-    border-radius: var(--radius-pill);
-    background: var(--fill-1);
-    overflow: hidden;
-  }
-  .fill {
-    display: block;
-    height: 100%;
-    background: var(--accent);
-    border-radius: inherit;
-    transform-origin: left center;
-    scale: 0 1;
-    /* CSS, not a JS tween: retargets smoothly on every update and costs no first-load bytes. */
+  /* .progress / .progress-fill: app.css. CSS, not a JS tween: retargets smoothly on every
+     update and costs no first-load bytes. */
+  .progress-fill {
     transition: scale 300ms var(--ease-out);
   }
   .pct {

@@ -4,6 +4,8 @@
 // Output: web/screenshots/<project>-<scheme>-<step>.png (git-ignored). See docs/FRONTEND_GUIDE.md §1.
 // The "stress" group (`--grep stress`) adds long/empty/error states as <project>-<scheme>-s<N>-<name>.png,
 // using the mock's stress fixtures and switches (web/mock/README.md).
+// The "export light/dark" tests add the render in progress (held at 42 %) and the ready
+// moment (9, 9b); the main flow adds the desktop drop target (4b).
 import { expect, test, type Page } from '@playwright/test';
 import { openEditor, signInApi } from '../e2e/editor-helpers.ts';
 import { signIn } from '../e2e/helpers.ts';
@@ -11,10 +13,32 @@ import { signIn } from '../e2e/helpers.ts';
 declare const process: { env: Record<string, string | undefined> }; // no @types/node
 const OUT = process.env.SHOTS_OUT ?? 'screenshots';
 
-/** Let transitions finish and fonts load before the capture. */
+/** Fire a file drag event (a dummy .mp4) at the page, as a desktop drag-and-drop would. */
+async function dragFiles(page: Page, type: 'dragenter' | 'dragleave') {
+  await page.evaluate((t) => {
+    const dt = new DataTransfer();
+    dt.items.add(new File(['x'], 'clip.mp4', { type: 'video/mp4' }));
+    document.body.dispatchEvent(new DragEvent(t, { dataTransfer: dt, bubbles: true, cancelable: true }));
+  }, type);
+}
+
+/** Let fonts load and motion finish before the capture, so two runs give the same pixels (for
+ *  before/after pixel comparisons): waits for running CSS/WAAPI animations
+ *  and transitions (sheets, menus, Svelte transitions; capped at 1.5 s) and freezes endless ones
+ *  (spinners) on their first frame. */
 async function settle(page: Page) {
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(400); // JS tweens (rAF) and late state changes
+  await page.evaluate(async () => {
+    const running: Promise<unknown>[] = [];
+    for (const a of document.getAnimations()) {
+      if (a.effect?.getComputedTiming().iterations === Infinity) {
+        a.pause();
+        a.currentTime = 0;
+      } else if (a.playState === 'running') running.push(a.finished.catch(() => {}));
+    }
+    await Promise.race([Promise.all(running), new Promise((ok) => setTimeout(ok, 1500))]);
+  });
 }
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -44,6 +68,15 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(page.getByTestId('video-card')).toHaveCount(1);
     await shot('4-videos-card');
 
+    // Desktop: a video file dragged over the page shows the drop target (cancelled after).
+    if (info.project.name === 'desktop') {
+      await dragFiles(page, 'dragenter');
+      await expect(page.locator('.drop')).toBeVisible();
+      await shot('4b-videos-drop');
+      await dragFiles(page, 'dragleave');
+      await expect(page.locator('.drop')).toHaveCount(0);
+    }
+
     await openEditor(page);
     await shot('5-editor');
 
@@ -63,6 +96,42 @@ for (const scheme of ['light', 'dark'] as const) {
       await exportBtn.click();
       await shot('8-export-sheet');
     }
+  });
+}
+
+// ---------------------------------------------------------------- export moments
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`export ${scheme}`, async ({ page }, info) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    const shot = async (name: string) => {
+      await settle(page);
+      await page.screenshot({ path: `${OUT}/${info.project.name}-${scheme}-${name}.png` });
+    };
+    // Hold the render at 42 % (the mock advances one step per 1.5 s poll), then let it finish.
+    const hold = '**/api/renders/*'; // not …/download
+    await page.route(hold, async (r) => {
+      const res = await r.fetch();
+      await r.fulfill({ response: res, json: { ...(await res.json()), state: 'rendering', progress: 0.42 } });
+    });
+    await openEditor(page); // demo
+    await page.getByRole('button', { name: /Export/ }).first().click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Render' }).click();
+    await expect(page).toHaveURL(/#\/v\/demo\/export\/[\w-]+$/);
+    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '42');
+    await shot('9-export-rendering');
+
+    await page.unroute(hold);
+    await expect(page.getByTestId('download')).toBeVisible({ timeout: 10_000 });
+    // The result loops on the stage: hold it on one frame so the shot is stable.
+    await page.waitForFunction(() => (document.querySelector('video')?.readyState ?? 0) >= 2);
+    await page.evaluate(async () => {
+      const v = document.querySelector('video')!;
+      v.pause();
+      v.currentTime = 1;
+      await new Promise((ok) => v.addEventListener('seeked', ok, { once: true }));
+    });
+    await shot('9b-export-ready'); // settle() lets the celebration (check + ring) finish
   });
 }
 

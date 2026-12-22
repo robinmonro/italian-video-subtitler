@@ -15,6 +15,7 @@
   import BlockEditor from './BlockEditor.svelte';
   import Icon from './Icon.svelte';
   import UndoToast from './UndoToast.svelte';
+  import { ms } from '../lib/motion';
 
   let {
     editor,
@@ -176,12 +177,6 @@
   const notify = (msg: string, undo = true) => toast?.show(msg, undo);
 
   // ------------------------------------------------------------ motion
-
-  /** A duration token in ms (follows app.css, including its reduced-motion values). */
-  function ms(name: string, fallback: number): number {
-    const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
-    return Number.isFinite(v) ? v : fallback;
-  }
 
   // Rows only move on structural edits (split, merge, delete, insert and their undo/redo), which
   // change the block count. Playback, follow scrolling and text/timing edits never animate rows.

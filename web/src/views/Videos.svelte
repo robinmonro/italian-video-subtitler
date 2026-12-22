@@ -167,10 +167,10 @@
             </span>
           </a>
           <details class="more">
-            <summary class="btn btn-ghost btn-icon" aria-label="More actions for {title}"><Icon name="more" /></summary>
-            <div class="panel">
+            <summary class="btn btn-ghost btn-icon menu-trigger" aria-label="More actions for {title}"><Icon name="more" /></summary>
+            <div class="menu-panel panel">
               <button
-                class="btn btn-ghost btn-block item"
+                class="btn btn-ghost btn-block menu-item item"
                 type="button"
                 onclick={(e) => {
                   closeMenu(e);
@@ -367,32 +367,15 @@
     position: relative;
     padding: var(--space-1);
   }
-  .more summary {
-    list-style: none;
-    color: var(--text-muted);
-  }
-  .more summary::-webkit-details-marker {
-    display: none;
-  }
-  .more[open] summary {
-    background: var(--fill-1);
-    color: var(--text);
-  }
   .panel {
     position: absolute;
     right: var(--space-1);
     top: calc(100% - var(--space-1));
     z-index: 5;
     min-width: 11rem;
-    padding: var(--space-1);
-    background: var(--surface-3);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-2);
   }
   .item {
-    justify-content: flex-start;
     color: var(--danger);
-    border-radius: calc(var(--radius-md) - var(--space-1));
   }
   .confirm {
     grid-column: 1 / -1;

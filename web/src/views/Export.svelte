@@ -200,14 +200,14 @@
       <p class="muted" role="status">{label}</p>
       <div class="overall">
         <div
-          class="track"
+          class="progress"
           role="progressbar"
           aria-label="Render progress"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={pct}
         >
-          <span class="fill" style:scale={`${bar.current / 100} 1`}></span>
+          <span class="progress-fill" style:scale={`${bar.current / 100} 1`}></span>
         </div>
         <span class="pct tnum" aria-hidden="true">{Math.round(bar.current)}%</span>
       </div>
@@ -240,20 +240,6 @@
     gap: var(--space-3);
     align-items: center;
     margin: var(--space-4) 0;
-  }
-  .track {
-    height: 6px;
-    border-radius: var(--radius-pill);
-    background: var(--fill-1);
-    overflow: hidden;
-  }
-  .fill {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--accent);
-    transform-origin: left center;
-    scale: 0 1;
   }
   .pct {
     min-width: 4ch;
