@@ -8,6 +8,15 @@ WCAG 2.2 AA, E2E, overlay fidelity.
 Inputs: `web/DESIGN.md` (context, constraints, audit snapshot of 2026-12-21) and
 `docs/FRONTEND_GUIDE.md` (rules, AI-look tells, platform support, Svelte recipes, sources).
 
+## Status (2026-12-22)
+
+Done and on main (CI green at 881a31c): P0.1–P0.5, P1.1–P1.3, P2.1–P2.6, P3, P4, P5.1 (shared
+element thumbnail → editor video deferred), P6.1, P6.2, and the automated part of P6.3 (axe in
+E2E, budgets: first-load JS 30.8 KB, Lighthouse ≥ 95, `test:e2e-real`). Open: real-device check
+on iPhone + Android (safe areas, keyboard over the block editor, gestures, sticky hover, render
+download with Range on iPhone Safari); optional shared-element transition; phone sticky area is
+still tall with a block open and the "Not saved" notice (stress shot s8).
+
 ## How to run each step
 
 Same as the website build (`docs/WEBSITE_PLAN.md` §9): **one small sub-agent per step**; the main
