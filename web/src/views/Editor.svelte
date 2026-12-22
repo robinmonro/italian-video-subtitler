@@ -3,7 +3,7 @@
   // caption list. Lazily loaded by App.svelte (own chunk).
   import { untrack } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
-  import { api, ApiError } from '../lib/api';
+  import { api } from '../lib/api';
   import { Autosave } from '../lib/autosave.svelte';
   import { Editor, type CaptionDoc } from '../lib/editor.svelte';
   import { Player } from '../lib/player.svelte';
@@ -19,6 +19,7 @@
   import ShortcutsDialog from '../components/ShortcutsDialog.svelte';
   import { SEEK_STEP, shortcutFor } from '../lib/shortcuts';
   import { titleOf, type Project } from '../lib/projects';
+  import { docTitle } from '../lib/router.svelte';
 
   let { id }: { id: string } = $props();
 
@@ -51,8 +52,9 @@
       editor.load(doc);
       autosave.restore(doc); // a newer copy saved on this phone wins (or asks)
       status = 'ready';
-    } catch (e) {
-      error = e instanceof ApiError ? e.message : 'Could not load the captions.';
+    } catch {
+      // Not the server's code: it means nothing to the user.
+      error = 'Couldn’t load the captions. Try again.';
       status = 'error';
     }
   }
@@ -61,6 +63,10 @@
     (p) => (title = titleOf(p)),
     () => {}, // the title is a nicety: the editor works without it
   );
+  // "Editing clip.mp4 · Italian Subtitler" (the router set "Editor").
+  $effect(() => {
+    if (title) document.title = docTitle(`Editing ${title}`);
+  });
 
   // Autosave (F11): debounce after each edit; save at once when a field loses focus.
   $effect(() => {

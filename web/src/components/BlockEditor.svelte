@@ -308,7 +308,7 @@
         {@attach grow}
       ></textarea>
       {#if itError}
-        <p class="field-err" id="it-err-{id}" data-testid="it-error"><Icon name="alert" size={16} />{itError}</p>
+        <p class="field-err" id="it-err-{id}" data-testid="it-error"><Icon name="alert-circle" size={16} />{itError}</p>
       {/if}
     </div>
     <div class="lang">

@@ -112,7 +112,7 @@
 
         {#if ratio(s.color) < MIN_CONTRAST}
           <p class="warn" data-testid="contrast-warning">
-            <Icon name="alert" size={18} />
+            <Icon name="alert-circle" size={18} />
             <span>
               Hard to read: white captions on this colour have a contrast of {ratio(s.color).toFixed(1)}:1. Pick a
               darker colour ({MIN_CONTRAST}:1 or more).

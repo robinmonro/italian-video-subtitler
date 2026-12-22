@@ -17,8 +17,8 @@
     saved: 'cloud-check',
     saving: 'cloud-up',
     offline: 'cloud-off',
-    error: 'alert',
-    conflict: 'alert',
+    error: 'alert-circle',
+    conflict: 'alert-circle',
   };
 </script>
 
@@ -33,7 +33,7 @@
   </p>
 {:else if autosave.status === 'error'}
   <p class="banner bad" role="alert" data-testid="save-error">
-    <Icon name="alert" size={18} /><span>{autosave.message}</span>
+    <Icon name="alert-circle" size={18} /><span>{autosave.message}</span>
   </p>
 {/if}
 

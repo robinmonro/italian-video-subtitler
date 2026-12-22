@@ -35,6 +35,9 @@ export interface Job {
 export interface Project extends Omit<ProjectSummary, 'thumbnail'> {
   error: string | null;
   job: Job | null;
+  /** Video size in pixels once ingest has read it; null before that. */
+  w: number | null;
+  h: number | null;
 }
 
 /** POST /api/projects/{id}/retry (202): the requeued stage. */

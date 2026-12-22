@@ -153,7 +153,7 @@
                 ]}
               >
                 {#if tone === 'ok'}<Icon name="check" size={14} />{:else if tone === 'bad'}<Icon
-                    name="alert"
+                    name="alert-circle"
                     size={14}
                   />{:else if tone === 'busy'}<span class="spinner" aria-hidden="true"></span>{/if}
                 {STATUS_LABEL[p.status]}

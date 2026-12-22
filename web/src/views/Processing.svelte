@@ -2,9 +2,9 @@
   // Polls GET /api/projects/{id} every 2 s (If-None-Match; paused while the tab is hidden)
   // and opens the editor once the project is ready.
   import { ApiError, api, getConditional } from '../lib/api';
-  import { router } from '../lib/router.svelte';
+  import { docTitle, router } from '../lib/router.svelte';
   import Icon from '../components/Icon.svelte';
-  import { RETRY_STATUS, errorCode, titleOf, type Project, type ProjectStatus, type RetryResult } from '../lib/projects';
+  import { RETRY_STATUS, titleOf, type Project, type ProjectStatus, type RetryResult } from '../lib/projects';
 
   let { id }: { id: string } = $props();
 
@@ -48,8 +48,14 @@
   // The poster exists once ingest has read the video (the detail has w/h from then on).
   let posterFailed = $state(false);
   const poster = $derived(
-    !posterFailed && (project as (Project & { w?: number | null }) | null)?.w ? `/api/projects/${id}/poster.jpg` : null,
+    !posterFailed && project?.w ? `/api/projects/${id}/poster.jpg` : null,
   );
+
+  // "Processing clip.mp4 · Italian Subtitler" once the name is known (the router set "Processing").
+  const name = $derived(project ? titleOf(project) : null);
+  $effect(() => {
+    if (name) document.title = docTitle(status === 'failed' ? `Couldn’t process ${name}` : `Processing ${name}`);
+  });
 
   // Honest ETA: the usual time, and a plain note once it runs long.
   const startedAt = Date.now();
@@ -130,8 +136,8 @@
         project = { ...project, status: RETRY_STATUS[r.stage] ?? 'queued', error: null, retryable: false, job: null };
       }
       restart();
-    } catch (e) {
-      if (project) project = { ...project, error: `Retry failed (${errorCode(e)}). Try again later.` };
+    } catch {
+      if (project) project = { ...project, error: 'Couldn’t retry. Try again in a moment.' };
     } finally {
       retrying = false;
     }
@@ -197,7 +203,7 @@
             {#if state === 'failed'}
               <!-- The reason sits under the stage that failed. -->
               <span class="reason" role="alert">
-                {project?.error || project?.job?.error || 'Something went wrong while processing this video.'}
+                {project?.error || project?.job?.error || 'Something went wrong while processing this video. Try again.'}
               </span>
             {/if}
           </span>

@@ -175,6 +175,8 @@ test('videos, processing and export are centred with capped widths at desktop si
   await page.route('**/api/uploads', (route) => route.continue({ url: `${route.request().url()}?fail=translating` }));
   await page.locator('input[type=file]').setInputFiles('e2e/.media/short.mp4');
   await expect(page).toHaveURL(/#\/v\/[\w-]+\/processing$/, { timeout: 15_000 }); // upload under parallel load
+  // The view swaps in a view transition, a frame or so after the URL changes.
+  await expect(page.getByRole('list', { name: 'Progress' })).toBeVisible();
   await narrow();
   await page.goto('/#/v/demo/export/nope');
   await expect(page.getByRole('heading', { name: 'Export' })).toBeVisible();
