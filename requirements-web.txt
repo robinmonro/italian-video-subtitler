@@ -1,7 +1,7 @@
 # Web app runtime (Python 3.12). Exact pins; see docs/WEBSITE_PLAN.md §3 "Dependencies".
-fastapi==0.168.4
+fastapi==0.168.5
 uvicorn==0.58.0
 pillow==13.0.0
-anthropic==2.23.0
+anthropic==2.25.0
 argon2-cffi==25.1.0
 httpx==0.29.0  # AssemblyAI, Railway, FX (anthropic 2.x ships its own httpx2)
