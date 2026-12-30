@@ -89,7 +89,7 @@ def test_create_upload_shape_and_rows(client):
         "SELECT * FROM projects WHERE id = ?", (up["project_id"],)
     ).fetchone()
     assert proj["status"] == "uploading" and proj["owner"] == "robin"
-    assert 24 * 3600 - 5 < proj["expires_at"] - proj["created_at"] <= 24 * 3600
+    assert 168 * 3600 - 5 < proj["expires_at"] - proj["created_at"] <= 168 * 3600
     part = db.project_dir(up["project_id"]) / "source.part"
     assert part.stat().st_size == len(DATA)
     st = client.get(f"/api/uploads/{up['upload_id']}").json()

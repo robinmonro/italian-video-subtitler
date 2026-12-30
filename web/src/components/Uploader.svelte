@@ -117,7 +117,7 @@
     />
   </label>
   <p id="upload-help" class="note">
-    Up to 3 minutes and 500&nbsp;MB. Videos are deleted 24&nbsp;h after upload.<span class="drop-hint"
+    Up to 3 minutes and 500&nbsp;MB. Videos are deleted 1&nbsp;week after upload.<span class="drop-hint"
       >{' '}You can also drop a video on this page.</span
     >
   </p>

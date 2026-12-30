@@ -37,7 +37,7 @@ Steps D3 and D4 of `docs/WEBSITE_PLAN.md`. Secrets go straight into Railway; nev
 | `MONTHLY_CAP_AUD` | `50` | the app refuses new work (402) at the cap |
 | `CLAUDE_MODEL` | `claude-sonnet-5-5` | optional; must be in the price table |
 | `RAILWAY_API_TOKEN` | optional | real hosting spend for the cap; falls back to `HOSTING_USD_MONTH` |
-| `RETENTION_HOURS` | `24` | `0.05` briefly for the purge test below |
+| `RETENTION_HOURS` | `168` (1 week) | `0.05` briefly for the purge test below |
 | `MAX_UPLOAD_MB` / `MAX_DURATION_S` | `500` / `180` | defaults; optional |
 
 - Do **not** set `FAKE_PROVIDERS`; the app refuses to start with it on Railway.

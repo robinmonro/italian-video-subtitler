@@ -36,6 +36,7 @@ describe('helpers', () => {
     expect(formatDuration(42.5)).toBe('0:43');
     expect(formatDuration(179)).toBe('2:59');
     expect(expiresIn(1000 + 14.5 * 3600, 1000)).toBe('expires in 14 h');
+    expect(expiresIn(1000 + 6.5 * 86400, 1000)).toBe('expires in 7 days');
     expect(expiresIn(1000 + 600, 1000)).toBe('expires in 10 min');
     expect(expiresIn(900, 1000)).toBe('expired');
   });

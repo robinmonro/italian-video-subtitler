@@ -155,7 +155,7 @@
 <main class="page page-narrow">
   {#if gone}
     <h1>Export expired</h1>
-    <p role="alert">This export is no longer available. Exports are deleted after 24 hours; render it again from the editor.</p>
+    <p role="alert">This export is no longer available. Exports are deleted after 1 week; render it again from the editor.</p>
     <a class="btn btn-primary btn-block" href={editorHref}>Back to editor</a>
   {:else if phase === 'failed'}
     <h1>Export failed</h1>
@@ -194,7 +194,7 @@
         {/if}
       </div>
       {#if shareError}<p class="error" role="alert">{shareError}</p>{/if}
-      <p class="hint">The file is kept for 24 hours.</p>
+      <p class="hint">The file is kept for 1 week.</p>
     {:else}
       <h1>Exporting your video</h1>
       <p class="muted" role="status">{label}</p>

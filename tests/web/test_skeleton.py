@@ -131,7 +131,7 @@ def test_fake_providers_allowed_locally(tmp_path):
 def test_defaults_and_secrets_not_in_repr():
     s = load_settings({"ANTHROPIC_API_KEY": "sk-ant-SECRET", "SESSION_SECRET": "s3cr3t"})
     assert s.data_dir.name == ".data"
-    assert (s.retention_hours, s.max_upload_mb, s.max_duration_s) == (24, 500, 180)
+    assert (s.retention_hours, s.max_upload_mb, s.max_duration_s) == (168, 500, 180)
     assert s.monthly_cap_aud == 50.0
     assert s.claude_model == "claude-sonnet-5-5"
     assert "SECRET" not in repr(s) and "s3cr3t" not in repr(s)

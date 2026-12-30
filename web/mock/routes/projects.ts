@@ -178,7 +178,7 @@ function demoProject(): MockProject {
     title: 'ciao-roma', // clean_title('ciao-roma.mp4')
     status: 'ready',
     created_at: t - 600,
-    expires_at: t - 600 + 24 * 3600,
+    expires_at: t - 600 + 7 * 24 * 3600,
     w: 360,
     h: 640,
     duration: 10,
@@ -201,7 +201,7 @@ function seedMany(): MockProject[] {
     title,
     status: 'ready',
     created_at: t - ageMin * 60,
-    expires_at: t - ageMin * 60 + 24 * 3600,
+    expires_at: t - ageMin * 60 + 7 * 24 * 3600,
     w: 1080,
     h: 1920,
     duration: null,
@@ -233,8 +233,8 @@ function seedMany(): MockProject[] {
     { ...base('single', 'Ciao', 45), duration: 3.2 },
     failed({ ...base('seed-failed', 'Telefonata con zia Carla', 60), duration: 42.5 }, 'transcribing', true),
     failed({ ...base('seed-failed-hard', '', 90), w: null, h: null }, 'ingesting', false),
-    // Created ~23.7 h ago: "expires in 20 min".
-    { ...base('seed-expiring', 'Gita a Bologna', 24 * 60 - 20), duration: 179 },
+    // Created ~6.99 days ago: "expires in 20 min".
+    { ...base('seed-expiring', 'Gita a Bologna', 7 * 24 * 60 - 20), duration: 179 },
   ];
 }
 
@@ -294,7 +294,7 @@ const routes: Route[] = [
         title: cleanTitle(body?.name),
         status: 'uploading',
         created_at: t,
-        expires_at: t + 24 * 3600,
+        expires_at: t + 7 * 24 * 3600,
         w: null,
         h: null,
         duration: null,

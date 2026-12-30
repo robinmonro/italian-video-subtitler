@@ -13,7 +13,7 @@ video with captions burned in.
 |---|---|
 | Users / access | Friends only. One shared password, then a display name (saved on the device) → "My videos" list. Project links are unguessable (128-bit ids). |
 | Budget | Hard monthly cap **A$50** (env-configurable). The header shows month-to-date cost (hosting + transcription + translation). Robin collects payments offline. |
-| Retention | Everything (video, audio, transcript, renders) is deleted **24 h** after upload. The cost ledger is kept (no media or text in it). |
+| Retention | Everything (video, audio, transcript, renders) is deleted **1 week** after upload. The cost ledger is kept (no media or text in it). |
 | Transcription | **AssemblyAI**: EN/IT code-switching, verbatim, word timestamps, speaker diarization. Only extracted audio is sent, and the transcript is deleted at AssemblyAI after it's fetched. |
 | Translation | **Claude API** (Sonnet default, Haiku option): each caption into the other language, using neighbouring captions as context. |
 | Corrections | Optional toggle (off by default) that marks Italian learner mistakes with the existing markup. |
@@ -70,7 +70,7 @@ app/captions.py     doc schema (pydantic) <-> Renderer lines
 app/render.py       framing filters, encode presets, preview frame
 app/jobs.py         queue, lanes, retries, heartbeat, requeue on boot
 app/costs.py        ledger, Railway usage cache, FX, cap + reservations
-app/janitor.py      24 h purge, orphans, disk watermark
+app/janitor.py      1-week purge, orphans, disk watermark
 app/api/*.py        routers
 ```
 The web image skips the CLI-only parts of `subtitler_core` (faster-whisper/numpy, mlx-lm,
@@ -82,7 +82,7 @@ VideoToolbox, stills). They are imported lazily.
 - `jobs`: `id`, `project_id`, `kind` (ingest / transcribe / translate / corrections / render), `lane`, `params` (holds the AssemblyAI transcript id), `state`, `attempts`, `run_after`, `heartbeat_at`, `progress`, `error`
 - `captions`: `project_id`, `version`, `doc`, `auto_doc` (the machine original, for "reset"), `updated_at`
 - `renders`: `id`, `project_id`, `settings_hash`, `doc_version`, `settings`, `state`, `path`, `bytes`
-- `cost_events`: `id`, `ts`, `owner`, `project_id` (set to NULL on purge), `provider`, `units`, `usd`. Kept after the 24 h purge.
+- `cost_events`: `id`, `ts`, `owner`, `project_id` (set to NULL on purge), `provider`, `units`, `usd`. Kept after the 1-week purge.
 - `kv`: Railway usage snapshot, FX rate
 
 Caption document (the editor edits this; `it` is the existing markup string, checked with `parse_it()` on save):

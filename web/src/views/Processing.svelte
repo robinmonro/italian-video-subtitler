@@ -147,7 +147,7 @@
 <main class="page page-narrow">
   {#if missing}
     <h1>Video not found</h1>
-    <p class="muted">It may have been deleted, or it expired after 24 hours.</p>
+    <p class="muted">It may have been deleted, or it expired after 1 week.</p>
     <a class="btn btn-block" href="#/videos">Back to videos</a>
   {:else}
     <div class="head">

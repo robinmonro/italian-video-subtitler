@@ -78,12 +78,13 @@ export function formatDuration(sec: number | null | undefined): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/** "expires in 14 h", "expires in 20 min", "expired". */
+/** "expires in 6 days", "expires in 14 h", "expires in 20 min", "expired". */
 export function expiresIn(expiresAt: number, now = Date.now() / 1000): string {
   const left = expiresAt - now;
   if (left <= 0) return 'expired';
   if (left < 3600) return `expires in ${Math.max(1, Math.round(left / 60))} min`;
-  return `expires in ${Math.floor(left / 3600)} h`;
+  if (left < 48 * 3600) return `expires in ${Math.floor(left / 3600)} h`;
+  return `expires in ${Math.ceil(left / 86400)} days`;
 }
 
 /** The backend sends `{error: code}`; the mock sends `{error: message, code}`. */

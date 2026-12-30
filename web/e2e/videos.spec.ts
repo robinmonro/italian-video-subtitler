@@ -84,7 +84,7 @@ test('chunked upload resumes after an interrupted chunk, then processes into the
   await expect(card).toHaveCount(1);
   await expect(card).toContainText('short');
   await expect(card).toContainText('Ready');
-  await expect(card).toContainText(/expires in (23|24) h/);
+  await expect(card).toContainText(/expires in (6|7) days/);
   await expect(card.locator('img')).toHaveAttribute('src', `/api/projects/${id}/poster.jpg`);
 });
 
