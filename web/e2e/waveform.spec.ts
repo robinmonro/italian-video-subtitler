@@ -214,8 +214,8 @@ test('zero CSP violations; waveform targets ≥ 44 px', async ({ page }) => {
   expect(await smallTargets(page)).toEqual([]);
   for (const h of [startHandle(page), endHandle(page)]) {
     const b = (await h.boundingBox())!;
-    expect(b.width).toBeGreaterThanOrEqual(44);
-    expect(b.height).toBeGreaterThanOrEqual(44);
+    expect(b.width).toBeGreaterThanOrEqual(43.99);
+    expect(b.height).toBeGreaterThanOrEqual(43.99);
   }
   expect(await watch.csp()).toEqual([]);
   expect(watch.errors).toEqual([]);

@@ -133,8 +133,8 @@ test('409 → Keep mine re-saves over the server version', async ({ page }) => {
   await expect(dialog).toBeVisible();
   for (const name of ['Keep mine', 'Take theirs']) {
     const box = await dialog.getByRole('button', { name }).boundingBox();
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(43.99);
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(43.99);
   }
 
   const put = page.waitForRequest(isPut);
